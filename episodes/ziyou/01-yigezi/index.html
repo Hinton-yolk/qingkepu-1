@@ -328,7 +328,7 @@ THEMES.mix = {
   chip(g, pr, A, pulse) {
     THEMES.atlas.chip(g, pr, A, 0);
     if (pulse > 0.05) { g.globalAlpha = A * clamp(pulse); blocks(g, pr, (bx, by, hb) => quad(g, pr, [[bx - hb, by - hb, 0.5], [bx + hb, by - hb, 0.5], [bx + hb, by + hb, 0.5], [bx - hb, by + hb, 0.5]], null, STK[PIDX % 3], 2.5)); g.globalAlpha = 1; }
-    const P = pr.p(-560, -640, 0); if (P) { g.save(); g.globalAlpha = A; g.translate(P.x + 60, P.y); g.rotate(-0.1); g.fillStyle = "rgba(50,30,10,0.3)"; rr(g, 6, -40, 300, 62, 31); g.fill(); g.fillStyle = "#2E4A7A"; rr(g, 0, -46, 300, 62, 31); g.fill(); text(g, "132 个计算块", 150, -4, 32, "#FFFBF2", { weight: 900 }); g.restore(); }
+    const P = pr.p(-420, -640, 0); if (P) { g.save(); g.globalAlpha = A; g.translate(P.x + 60, P.y); g.rotate(-0.1); g.fillStyle = "rgba(50,30,10,0.3)"; rr(g, 6, -40, 300, 62, 31); g.fill(); g.fillStyle = "#2E4A7A"; rr(g, 0, -46, 300, 62, 31); g.fill(); text(g, "132 个计算块", 150, -4, 32, "#FFFBF2", { weight: 900 }); g.restore(); }
   },
   card(g, t, K) {
     const C = THEMES.atlas.card(g, t, K);
@@ -367,7 +367,7 @@ const CAM = [   // [t, tu, th (height, down +), tv, yaw, pitch, D] — pitch π/
   [2.75, 0, 0, 0, 0, 1.5708, 560], [3.6, 0, 0, 0, 0.1, 1.52, 640],
   [5.0, 0, 640, 0, -0.62, 0.46, 1900],
   [5.45, 40, 0, 22, -0.3, 0.64, 640], [6.45, 120, 0, 22, -0.24, 0.6, 680],
-  [7.45, 0, 640, 0, -0.72, 0.42, 1950], [8.9, 0, 620, 0, -0.95, 0.4, 1850],
+  [7.45, 0, 560, 0, -0.72, 0.42, 2200], [8.9, 0, 540, 0, -0.95, 0.4, 2100],
   [9.75, 0, 0, 0, -0.2, 0.92, 1560], [12.5, 0, 0, 0, 0.3, 1.0, 1460], [13, 0, 0, 0, 0.34, 1.02, 1440],
 ];
 function cam(t) {
@@ -505,7 +505,9 @@ function cap(lines, tIn, tOut, t) {
   if (t < tIn - 0.01 || t > tOut + 0.25) return;
   lines.forEach((L) => { const ti = tIn + (L.d || 0), pin = eout(seg(t, ti, ti + 0.3)), pout = seg(t, tOut, tOut + 0.2); const a = pin * (1 - pout); if (a > 0) capLine(L, a, (1 - pin) * 26 - pout * 16); });
 }
-function note(s, tIn, tOut, t, y = 1460) { const a = seg(t, tIn, tIn + 0.3) * (1 - seg(t, tOut, tOut + 0.2)); if (a > 0) text(ctx, s, W / 2, y, 30, TH.dim, { alpha: a, weight: 400 }); }
+function note(s, tIn, tOut, t, y = 1470) { const a = seg(t, tIn, tIn + 0.3) * (1 - seg(t, tOut, tOut + 0.2)); if (a <= 0) return;
+  ctx.save(); ctx.font = `400 34px ${SANS}`; const w = ctx.measureText(s).width; ctx.globalAlpha = a; ctx.fillStyle = "rgba(60,35,10,0.18)"; ctx.fillRect(W / 2 - w / 2 - 22 + 4, y - 40 + 5, w + 44, 56); ctx.fillStyle = "#F7F0DF"; ctx.fillRect(W / 2 - w / 2 - 22, y - 40, w + 44, 56); ctx.restore();
+  text(ctx, s, W / 2, y, 34, TH.ink, { alpha: a, weight: 400 }); }
 function counter(t) {
   if (t < T.count - 0.05 || t > T.chip + 0.25) return;
   const p = eout(seg(t, T.count, T.countEnd)), v = Math.round(1400 * p), a = seg(t, T.count, T.count + 0.2) * (1 - seg(t, T.chip, T.chip + 0.2));
@@ -538,13 +540,13 @@ function seek(t) {
       capLine({ s: "AI 每打出一个字", y: 400, size: 92 }, a, 0); { const p = seg(t, -0.1, 0.45), sl = TH.slap ? lerp(1.12, 1, eback(p)) : 1; ctx.save(); ctx.translate(W / 2, 520); ctx.scale(sl, sl); ctx.translate(-W / 2, -520); capLine({ s: "要算多少次？", y: 565, size: 132, c: "acc", sway: 0.012 * Math.sin(t * 2.4) }, a * clamp(0.4 + p * 2), 0); ctx.restore(); } ctx.restore(); } }
   cap([{ s: "它要把整个模型", y: 400, size: 84 }, { s: "从头算一遍", y: 545, size: 116, c: "acc", d: 0.25 }], 2.92, 4.9, t);
   cap([{ s: "每个参数", y: 400, size: 84 }, { s: "乘一次，加一次", y: 545, size: 116, c: "acc", d: 0.3 }], 5.05, 6.55, t);
-  cap([{ s: "打出一个字，要算", y: 410, size: 76 }], 6.7, 8.9, t);
+  cap([{ s: "打出一个字，要算", y: 410, size: 76 }], 6.8, 8.9, t);
   counter(t);
   note("估算：以 700 亿参数的稠密模型为例 · 画面示意", 6.9, 8.9, t);
   cap([{ s: "AI 芯片的办法：", y: 400, size: 84 }, { s: "一起算", y: 555, size: 132, c: "acc", d: 0.25 }], 9.05, 10.45, t);
   cap([{ s: "二十多万个乘加，同时进行", y: 400, size: 74 }, { s: "1 秒近 1000 万亿次", y: 545, size: 104, c: "acc", d: 0.25 }], 10.55, 12.45, t);
-  note("数据：NVIDIA H100，FP16 稠密理论峰值 · 132 个计算块为示意", 10.7, 12.45, t, 1560);
-  cap([{ s: "你看到的每一个字", y: 400, size: 88 }, { s: "≈ 1400 亿次乘加", y: 565, size: 124, c: "acc", d: 0.3 }], 13.75, 16, t);
+  note("数据：NVIDIA H100，FP16 稠密理论峰值 · 132 个计算块为示意", 10.7, 12.45, t, 1600);
+  cap([{ s: "你看到的每一个字", y: 400, size: 88 }, { s: "≈ 1400 亿次计算", y: 565, size: 112, c: "acc", d: 0.3 }], 13.75, 16, t);
   note("「字」为简化，严格说是 token · 估算见简介", 14.0, 16, t);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   TH.post(ctx, t);
