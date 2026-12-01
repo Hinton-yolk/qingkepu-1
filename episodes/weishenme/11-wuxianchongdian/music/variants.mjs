@@ -226,4 +226,6 @@ function varC() {
   glock(T.sting, 93, 1.2); strings(T.sting, [50, 57, 62, 66], 1.2, 1);
   sfx(); finish("var-C.wav");
 }
-varA(); varB(); varC();
+// 用法：node music/variants.mjs [A|B|C]（不带参数三版都出）。正式配乐 = A（用户 2026-12-01：「配乐 EP.11 用 A」）
+const pick = (process.argv[2] || "ABC").toUpperCase();
+if (pick.includes("A")) varA(); if (pick.includes("B")) varB(); if (pick.includes("C")) varC();

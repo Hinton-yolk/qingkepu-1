@@ -1,3 +1,4 @@
+// 【已停用】第一版钢鼓配乐（用户嫌「有点平淡」）。正式配乐是 variants.mjs 的 A 版：node music/variants.mjs A && sh tools/master.sh out/var-A.wav audio/mix.wav
 // music/score.mjs — EP.11 的整片配乐 + 音效，全部代码合成，读 ../timeline.js，让每个音落在画面动作上。
 //   node music/score.mjs  ->  out/score.wav（再 sh tools/master.sh out/score.wav audio/mix.wav → -14 LUFS）
 // 第二季配乐：钢鼓热带（用户 11-27 选样曲 I），104 BPM，D 大调。
