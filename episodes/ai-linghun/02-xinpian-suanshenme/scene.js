@@ -510,6 +510,12 @@ function setHBM(fn) { HBMS.forEach((h, i) => { const a = i === HBM_OFF ? 0 : cla
   h.children.forEach(c => { if (c.userData.layer) c.material.emissiveIntensity = a * .18; }); }); }
 function setSMs(fn) { for (const m of SM) { const a = clamp(fn(m.userData)); m.material.emissiveIntensity = a * 1.15; m.material.color.copy(COL.slate).lerp(COL.gold, a * .45); } }
 
+const flashEl = document.createElement('div');
+flashEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,rgba(255,246,220,1) 0%,rgba(255,214,140,.85) 35%,rgba(140,110,255,.35) 75%,rgba(60,50,160,0) 100%)';
+document.getElementById('stage').insertBefore(flashEl, ov);
+const CUTS = [[T.wall, .95], [T.chip, .8], [T.score, .7], [T.wait, .75], [T.end, .85]];
+function flashAmp(t) { let a = 0; for (const [c, k] of CUTS) { const pre = ramp(t, c - .14, c), post = 1 - ramp(t, c, c + .32);
+  if (t < c && t > c - .14) a = Math.max(a, k * pre * pre); if (t >= c && t < c + .32) a = Math.max(a, k * post * post); } return a; }
 function setTime(t) {
   for (const [id] of cueEls) showCue(id, 0);
   tagHBM.style.opacity = 0; tagDIE.style.opacity = 0; tagWAIT.style.opacity = 0; timer.style.opacity = 0;
@@ -524,6 +530,7 @@ function setTime(t) {
   else if (t < T.batch) shotWait(t);
   else if (t < T.end) shotBatch(t);
   else shotEnd(t);
+  flashEl.style.opacity = flashAmp(t);
   composer.render();
 }
 
@@ -533,7 +540,9 @@ function shotPhone(t) {
   const last = drawScreen({ n: IDX_QI + 1, glow: .75 + .25 * Math.sin(t * 6), lift, cursor: (Math.floor(t * 2.2) % 2) ? .9 : .2 });
   const A = { p: v3(3.6, 10, 38), l: v3(0, 10.2, 0), f: 36 };
   const B = { p: v3(.6, 8.8, 12), l: v3(-.8, 9.6, 0), f: 34 };
-  camPath(ease(ramp(t, 0, T.wall)) * .35 + ease(ramp(t, 2.2, T.wall)) * .65, A, B);
+  camPath(ease(ramp(t, 0, T.wall)) * .35 + ease(ramp(t, 2.2, T.wall - .35)) * .65, A, B);
+  const crash = Math.pow(ramp(t, T.wall - .45, T.wall), 3);
+  if (crash > 0) camAt(camera.position.clone().lerp(v3(-.3, 11.2, 4.5), crash), v3(-.6, 11.0, 0).lerp(v3(-.6, 11.6, 0), crash), 34 - 6 * crash);
   focusOn(phone.position.clone().add(v3(0, 0, 1)), .0011, .014);
   if (last && lift > 0) {
     const sx = (last.x + last.cw / 2) / SCR.w - .5, sy = .5 - (last.y - 18) / SCR.h;
@@ -551,11 +560,11 @@ function shotWall(t) {
   VEC.forEach((v, c) => {
     const tx = wallX0 + c * (TW + GAP), ty = wallTop + 3.2;
     const k = easeOut(ramp(lt, c * .12, c * .12 + 1.1));
-    v.position.set(lerp(-6, tx, k), lerp(wallTop - 4, ty, k), lerp(14, 0, k));
-    v.rotation.y = (1 - k) * 1.2; v.scale.setScalar(.4 + .6 * k);
+    v.position.set(lerp(-1, tx, k), lerp(wallTop + 1, ty, k), lerp(24, 0, k));
+    v.rotation.y = (1 - k) * 1.6 * (c % 2 ? 1 : -1); v.rotation.x = (1 - k) * .8; v.scale.setScalar(.5 + .5 * k);
   });
   const rowF = 7.0 - T.wall;
-  const rowsDone = clamp((lt - rowF) / .55, 0, NR);
+  const rowsDone = clamp((lt - rowF) / .5, 0, NR);
   const ar = Math.min(Math.floor(rowsDone), NR - 1), frac = rowsDone - Math.floor(rowsDone);
   WM.forEach((m, i) => {
     const r = Math.floor(i / NC), c = i % NC;
@@ -575,8 +584,10 @@ function shotWall(t) {
   const A = { p: v3(80 - 16, 26, 25), l: v3(80 + 1, 21, 0), f: 40 };
   const B = { p: v3(80 - 13, 22, 36), l: v3(80 + 2, 16, 0), f: 40 };
   const C = { p: v3(80 + 6, 30, 58), l: v3(80 + 2, 13, -2), f: 40 };
-  if (lt < 6.8) camPath(ease(ramp(lt, 0, 6.8)), A, B); else camPath(ease(ramp(lt, 6.8, 9)), B, C);
-  focusOn(v3(80, wallTop - ar * (TH + GAP), 0), .0015, .012);
+  if (lt < 6.8) camPath(ease(ramp(lt, 0, 6.8)), A, B); else camPath(ease(ramp(lt, 6.8, 8.4)), B, C);
+  const dive = Math.pow(ramp(lt, 8.45, 9.0), 3);
+  if (dive > 0) camPath(dive, C, { p: v3(80 + 4.5, 16.5, 3), l: v3(80 + 4.5, 15.5, 0), f: 40 });
+  focusOn(dive > 0 ? v3(84.5, 15.5, 0) : v3(80, wallTop - ar * (TH + GAP), 0), .0015, .012);
   showCue('n_vec', ramp(lt, .3, .7) * (1 - ramp(lt, 6.4, 6.6)));
   if (rowsDone > 0 && rowsDone < NR && lt < 6.8) {
     const c = Math.min(NC - 1, Math.floor(frac * NC)), w = wVals[ar][c], x = vecVals[c];
@@ -590,10 +601,10 @@ function shotWall(t) {
 function shotChip(t) {
   const lt = t - T.chip;
   const hb = hbmPos[4];
-  const A = { p: chipPt(hb[0] + 2, 10, hb[1] + 12), l: chipPt(hb[0], 2, hb[1]), f: 40 };
+  const A = { p: chipPt(hb[0] + .5, 6.5, hb[1] + 2.5), l: chipPt(hb[0], zInt + HBM.h, hb[1]), f: 40 };
   const B = { p: chipPt(30, 52, 104), l: chipPt(0, 0, 2), f: 38 };
   const C = { p: chipPt(20, 44, 92), l: chipPt(0, 1, 0), f: 38 };
-  if (lt < 3.4) camPath(ease(ramp(lt, 0, 3.4)), A, B); else camPath(ease(ramp(lt, 3.4, 7.8)), B, C);
+  if (lt < 3.4) camPath(easeOut(ramp(lt, 0, 3.4)), A, B); else camPath(ease(ramp(lt, 3.4, 7.8)), B, C);
   focusOn(chipPt(0, 2, 6), .0011, .012);
   setFlow(t, .2 + .75 * ramp(lt, 2.6, 4.2), .55);
   setHBM(i => .45 + .25 * Math.sin(t * 4 + i));
@@ -679,9 +690,9 @@ function shotWait(t) {
 // ---- 镜头 6：拼车（批处理）
 function shotBatch(t) {
   const lt = t - T.batch;
-  const F = { p: chipPt(-6, 30, 74), l: chipPt(0, 12, 0), f: 40 };
+  const F = { p: chipPt(-5, 30, 60), l: chipPt(1, 0, 3), f: 38 };
   const G = { p: chipPt(0, 50, 112), l: chipPt(0, 22, 0), f: 40 };
-  camPath(ease(ramp(lt, 0, 6)), F, G);
+  camPath(ease(ramp(lt, 0, 7.4)), F, G);
   focusOn(chipPt(0, 14, 10), .0008, .01);
   const on = easeOut(ramp(lt, 1.6, 2.8));
   flowScale = .8;
@@ -712,7 +723,7 @@ function shotBatch(t) {
 // ---- 镜头 7：回到手机，标题反过来说
 function shotEnd(t) {
   const lt = t - T.end;
-  const n = Math.min(ANSWER.length, IDX_QI + 1 + Math.floor(lt * 9));
+  const n = Math.min(ANSWER.length, IDX_QI + 2 + Math.floor(Math.max(0, lt - .5) * 9));
   drawScreen({ n, glow: .8, lift: 0, cursor: n < ANSWER.length ? 1 : 0 });
   const A = { p: v3(1, 9, 14), l: v3(-.4, 9.6, 0), f: 36 };
   const B = { p: v3(-3.6, 10, 38), l: v3(0, 10.2, 0), f: 36 };
