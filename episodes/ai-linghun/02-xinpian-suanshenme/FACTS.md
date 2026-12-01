@@ -22,7 +22,7 @@
 | C1 | 一秒将近一千万亿次 | H100 SXM BF16 Tensor Core 稠密 989.4 TFLOPS（官方表 1979 是含稀疏的数，脚注「不含稀疏时为一半」）。989×10¹² = 989 万亿 | NVIDIA H100 datasheet；Hopper 架构白皮书〔摘：第三方转载一致，官方文件待核〕 |
 | C2 | 算一个字不到 0.02 毫秒 | 估：1.5×10¹⁰ / 9.894×10¹⁴ ≈ 0.015 ms。理论峰值，实际更慢。另：989 万亿次 ≈ 495 万亿次乘加（乘、加各算一次） | 〔估〕 |
 | C3 | 15 GB | 整份权重 8.03×10⁹ × 2 字节 ≈ 16 GB；每字实际要读的约 7.50×10⁹ × 2 ≈ 15 GB（不含嵌入表），另有 KV 缓存（每个上下文 token 128 KB，4k 上下文约 0.54 GB） | 〔估〕 |
-| C4 | 计算芯片只装得下几十 MB | H100 片上 L2 50 MB；每 SM L1 / 共享内存 256 KB、寄存器堆 256 KB，× 132 ≈ 各 33 MB；片上 SRAM 合计约 116 MB，远小于 15 GB | Hopper tuning guide https://docs.nvidia.com/cuda/archive/11.8.0/hopper-tuning-guide/index.html 〔摘〕 |
+| C4 | 计算芯片只装得下几十 MB | 能放数据的片上存储：L2 50 MB + 每 SM 的 L1 / 共享内存 256 KB × 132 ≈ 33 MB，合计约 80 MB（寄存器堆另有约 33 MB，不用来放权重，不计入）。和 15 GB 差约 200 倍 | Hopper tuning guide https://docs.nvidia.com/cuda/archive/11.8.0/hopper-tuning-guide/index.html 〔摘〕 |
 | C5 | 读一遍最快也要将近 5 毫秒 | H100 SXM HBM3 80 GB，3.35 TB/s。15 GB / 3.35 TB/s ≈ 4.5 ms（整份 16 GB 为 4.8 ms）。PCIe 版带宽约 2 TB/s，所以小字写 SXM | datasheet〔摘〕+〔估〕 |
 | C6 | 只给一个人算时，算的时间 ≈ 搬的 1/300 | 0.015 / 4.5 ≈ 1/295。等价说法：batch = 1 解码约 1 FLOP/字节，H100 的拐点约 989/3.35 ≈ 295 FLOP/字节 | 〔估〕；屋顶线模型。前提是 batch = 1（片中第 9、14 句写明）。实测还会因调度开销更慢，那部分不是「搬」，片中不引用 |
 | C7 | 画面：6 个 HBM 位置，亮 5 块 | H100 SXM5 封装上有 6 个 HBM 位置，其中 5 个启用（80 GB = 5×16 GB），计算芯片和 HBM 在硅中介层上（CoWoS） | NVIDIA / TechPowerUp〔摘，待核〕。画面画 6 个位置，只亮 5 块，第 6 块保持暗 |

@@ -381,18 +381,18 @@ function setFlow(t, density, speed, toCards = 0) {
 const SCORE = new THREE.Group(); SCORE.position.set(330, 0, 0); scene.add(SCORE);
 const CANDS = [['散', .62], ['中', .21], ['分', .09], ['吸', .03], ['里', .02]];
 const BARS = [];
+const pickRing = new THREE.Mesh(new THREE.TorusGeometry(2.6, .22, 10, 48), new THREE.MeshBasicMaterial({ color: '#ffc449', toneMapped: false }));
+SCORE.add(pickRing);
 const TAIL = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 1, 1.1), new THREE.MeshStandardMaterial({ color: '#36418f', emissive: new THREE.Color('#2a3a96'), emissiveIntensity: .3, roughness: .4 }), 220);
 SCORE.add(TAIL);
 CANDS.forEach(([ch, p], i) => {
   const isWin = i === 0;
-  const bar = new THREE.Mesh(new RoundedBoxGeometry(3.4, 1, 3.4, 3, .3),
-    new THREE.MeshStandardMaterial({ color: isWin ? '#ffb931' : '#5468c9', metalness: .3, roughness: .3,
-      emissive: new THREE.Color(isWin ? '#ffb931' : '#3d4fb0'), emissiveIntensity: isWin ? .8 : .25 }));
+  const bar = new THREE.Mesh(new RoundedBoxGeometry(3.2, 1, 3.2, 3, .3),
+    new THREE.MeshStandardMaterial({ color: '#5468c9', metalness: .3, roughness: .3, emissive: new THREE.Color('#3d4fb0'), emissiveIntensity: .25 }));
   const x = [0, -3.9, 3.9, -7.8, 7.8][i]; bar.position.set(x, 0, 0); SCORE.add(bar);
   const lab = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, (g, w, h) => {
     g.font = `700 190px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (isWin) { g.shadowColor = '#ffb931'; g.shadowBlur = 30; }
-    g.fillStyle = isWin ? '#ffe3a1' : '#e5e9ff'; g.fillText(ch, w / 2, h / 2 + 10);
+    g.fillStyle = '#e5e9ff'; g.fillText(ch, w / 2, h / 2 + 10);
   }), transparent: true, toneMapped: false, depthWrite: false }));
   SCORE.add(lab);
   BARS.push({ bar, lab, p, x });
@@ -401,7 +401,7 @@ CANDS.forEach(([ch, p], i) => {
 // =====================================================================
 // 5. 拼车：很多人的问题卡片
 // =====================================================================
-const QS = ['天空为什么是蓝的？', '番茄炒蛋怎么做？', '帮我写段周报', '猫为什么怕黄瓜？', '把这句翻成英文', '给我起个网名'];
+const QS = ['天空为什么是蓝色的？', '番茄炒蛋怎么做？', '帮我写段周报', '猫为什么怕黄瓜？', '把这句翻成英文', '给我起个网名'];
 const NEXT = ['散', '先', '本', '猫', 'T', '星'];
 const CARDS = [];
 QS.forEach((q, i) => {
@@ -417,7 +417,7 @@ function drawCard(card, lit) {
   g.strokeStyle = lit > .5 ? 'rgba(255,196,73,.95)' : 'rgba(150,165,255,.6)'; g.lineWidth = 5; rr(g, 6, 6, w - 12, h - 12, 36); g.stroke();
   const hue = (card.userData.i * 37) % 360;
   g.fillStyle = `hsl(${hue},70%,62%)`; g.beginPath(); g.arc(62, 70, 30, 0, 7); g.fill();
-  g.fillStyle = '#e8ebff'; g.font = `700 46px ${FONT}`; g.fillText(card.userData.q, 108, 86);
+  g.fillStyle = '#e8ebff'; g.font = `700 44px ${FONT}`; g.fillText(card.userData.q, 108, 86);
   g.fillStyle = 'rgba(220,225,255,.6)'; g.font = `500 42px ${FONT}`; g.fillText('AI：', 40, 162);
   if (lit > 0) { g.save(); g.shadowColor = '#ffb931'; g.shadowBlur = 24; g.fillStyle = `rgba(255,205,100,${lit})`; g.font = `700 52px ${FONT}`; g.fillText(card.userData.nx, 118, 164); g.restore(); }
   card.userData.tex.needsUpdate = true;
@@ -471,22 +471,23 @@ const SUBS = [
   [46.4, 51.4, '所以服务器会把很多人的问题拼在一起：<br><span class="g">数搬一趟，几十个人一起用</span>。'],
   [51.4, 54.8, '所以 AI 芯片旁边，<br>要贴满<span class="g">一次能搬最多</span>的内存。'],
 ];
-SUBS.forEach(([a, b, h], i) => cue('s' + i, h, 'sub', 1390));
+SUBS.forEach(([a, b, h], i) => cue('s' + i, h, 'sub', 1270));
 // 大字与小字
 cue('q', 'AI 思考时，<br><span class="g">芯片</span>在算什么？', 'big', 250);
-cue('end', 'AI 思考时，<br>芯片最花时间的<br>不是算——<span class="g">是搬</span>。', 'big', 200, 'font-size:90px');
-cue('n_vec', '示意：一个字变成 4096 个数；省略了和前文的比对', 'note', 1300);
+cue('end', 'AI 思考的时候，<br>芯片最花时间的<br>不是算——<span class="g">是搬</span>。', 'big', 200, 'font-size:90px');
+cue('n_vec', '示意：这个模型里一个字变成 4096 个数；省略了和前文的比对', 'note', 1180, 'font-size:31px');
 cue('n_eq', '', 'eq big', 300, 'font-size:92px');
 cue('n_cnt', '', 'big', 240, 'font-size:120px');
 cue('n_cnt2', '次运算 · 每吐一个字（乘、加各算一次）', 'note', 395, 'font-size:40px');
-cue('n_scr', '共 128256 个候选（字或词的片段）· 分数为示意', 'note', 1300, 'padding:0 70px');
-cue('n_h100', 'H100 SXM · BF16 · 不含稀疏 · 理论峰值', 'note', 1300);
-cue('n_wait', '只给一个人算时：算的时间 ≈ 搬的 1/300', 'note', 1300);
-cue('n_hbm', '高带宽内存 HBM：几层内存芯片叠在一起，贴在计算芯片旁边', 'note', 1300, 'padding:0 80px');
-cue('n_batch', '业内叫「批处理」', 'note', 1300);
-cue('n_xray', '透视示意 · 厚度示意 · 金色 = 数据（电信号）', 'note', 1842, 'font-size:27px;text-align:right;padding-right:48px');
+cue('n_scr', '共 128256 个候选（字或词的片段）· 分数为示意', 'note', 1180, 'padding:0 70px');
+cue('n_h100', 'H100 SXM · BF16 · 不含稀疏 · 理论峰值', 'note', 1180);
+cue('n_wait', '只给一个人算时：算的时间 ≈ 搬的 1/300', 'note', 1180);
+cue('n_hbm', '高带宽内存 HBM：几层内存芯片叠起来，贴着计算芯片', 'note', 1180);
+cue('n_batch', '业内叫「批处理」', 'note', 1180);
+cue('n_bf16', 'BF16：每个数 2 字节；不含只查表的嵌入层', 'note', 1180);
+cue('n_xray', '透视示意 · 厚度示意 · 金色 = 数据（电信号）', 'note', 168, 'font-size:30px;text-align:right;padding-right:56px');
 const tagHBM = document.createElement('div'); tagHBM.className = 'tag'; tagHBM.innerHTML = '内存 HBM<br><span style="font-size:30px;font-weight:400">模型的数存在这里</span>'; ov.appendChild(tagHBM);
-const tagDIE = document.createElement('div'); tagDIE.className = 'tag cool'; tagDIE.innerHTML = '计算芯片<br><span style="font-size:30px;font-weight:400">在这里乘、加</span>'; ov.appendChild(tagDIE);
+const tagDIE = document.createElement('div'); tagDIE.className = 'tag cool'; tagDIE.innerHTML = '计算芯片<br><span style="font-size:30px;font-weight:400">在这里乘、加</span><div style="position:absolute;left:50%;bottom:-30px;margin-left:-15px;border:15px solid transparent;border-top-color:rgba(170,185,255,.9)"></div>'; ov.appendChild(tagDIE);
 const tagWAIT = document.createElement('div'); tagWAIT.className = 'tag'; tagWAIT.style.borderColor = 'rgba(255,111,85,.9)'; tagWAIT.innerHTML = '计算单元：大多空着'; ov.appendChild(tagWAIT);
 // 计时条（算 vs 搬）
 const timer = document.createElement('div'); timer.style.cssText = 'position:absolute;left:0;top:230px;width:1080px;height:300px;opacity:0';
@@ -496,11 +497,11 @@ timer.innerHTML = `
   <div class="barlab eq" id="labC" style="top:58px;left:180px;font-size:50px;color:#ffd879">不到 0.02 毫秒</div>
   <div class="barlab" id="labM0" style="top:160px">从内存读一遍</div>
   <div class="bar" id="barM" style="top:230px;background:linear-gradient(90deg,#ff9a5c,#ff6f55);box-shadow:0 0 24px rgba(255,111,85,.7);width:0"></div>
-  <div class="barlab eq" id="labM" style="top:290px;left:600px;font-size:50px;color:#ffb3a1">将近 5 毫秒</div>`;
+  <div class="barlab eq" id="labM" style="top:290px;left:560px;font-size:50px;color:#ffb3a1;background:rgba(12,14,44,.72);padding:4px 18px;border-radius:14px">将近 5 毫秒</div>`;
 ov.appendChild(timer);
 const barM = timer.querySelector('#barM'), labM = timer.querySelector('#labM'), labM0 = timer.querySelector('#labM0');
 
-function placeTag(el, p, dx, dy) { el.style.left = clamp(p.x + dx, 40, W - el.offsetWidth - 40) + 'px'; el.style.top = clamp(p.y + dy, 520, 1240) + 'px'; }
+function placeTag(el, p, dx, dy) { el.style.left = clamp(p.x + dx, 40, 900 - el.offsetWidth) + 'px'; el.style.top = clamp(p.y + dy, 300, 1080) + 'px'; }
 function project(obj, local) {
   obj.updateWorldMatrix(true, false); camera.updateMatrixWorld();
   const p = local.clone(); obj.localToWorld(p); p.project(camera);
@@ -632,9 +633,9 @@ function shotChip(t) {
   setSMs(d => (.15 + .7 * (.5 + .5 * Math.sin(t * 7 - d.c * .6 - d.r * .4))) * ramp(lt, 2.8, 4.2));
   const ph = project(CHIP, v3(hbmPos[5][0] + 3, zInt + HBM.h, hbmPos[5][1] + 6));
   placeTag(tagHBM, ph, -60, 40);
-  tagHBM.style.opacity = ramp(lt, 1.6, 2.1) * (1 - ramp(lt, 7.3, 7.8));
-  const pd = project(CHIP, v3(-DIE.x / 2 + 2, zInt + DIE.h, -DIE.z / 2 - HBM.z - 1));
-  placeTag(tagDIE, pd, -40, -180);
+  tagHBM.style.opacity = ramp(lt, 2.9, 3.4) * (1 - ramp(lt, 7.3, 7.8));
+  const pd = project(CHIP, v3(0, zInt + DIE.h, -2));
+  placeTag(tagDIE, pd, -tagDIE.offsetWidth / 2, -tagDIE.offsetHeight - 40);
   tagDIE.style.opacity = ramp(lt, 3.4, 3.9) * (1 - ramp(lt, 7.3, 7.8));
   showCue('n_hbm', ramp(lt, 1.0, 1.4) * (1 - ramp(lt, 2.6, 2.8)));
   showCue('n_xray', ramp(lt, 1, 1.5));
@@ -648,21 +649,25 @@ function shotChip(t) {
 // ---- 镜头 4：一层层 → 候选打分 → 按分数抽
 function shotScore(t) {
   const lt = t - T.score;
-  const A = { p: v3(330 - 4, 15, 54), l: v3(330, 6.5, 0), f: 40 };
-  const B = { p: v3(330 + 3, 17, 48), l: v3(330, 6.5, 0), f: 40 };
+  const A = { p: v3(330 - 4, 12, 54), l: v3(330, 3.0, 0), f: 40 };
+  const B = { p: v3(330 + 3, 14, 48), l: v3(330, 3.0, 0), f: 40 };
   camPath(ease(ramp(lt, 0, 5.4)), A, B);
   const grow = easeOut(ramp(lt, .5, 2.4));
   // 抽选：高亮在几根柱子间跳，越跳越慢，停在「散」
-  const hops = [1, 0, 2, 0, 1, 3, 0, 1, 0];
-  const hopT = [2.6, 2.75, 2.92, 3.12, 3.36, 3.64, 3.98, 4.38, 4.85];
-  let sel = -1; hopT.forEach((h, i) => { if (lt >= h) sel = hops[i]; });
+  const hops = [1, 2, 0, 3, 1, 0, 2, 1, 0];
+  const hopT = [2.3, 2.5, 2.72, 2.98, 3.28, 3.62, 4.0, 4.42, 4.9];
+  let sel = -1, lastHop = 0; hopT.forEach((h, i) => { if (lt >= h) { sel = hops[i]; lastHop = h; } });
+  const won = lt >= 4.9;
   BARS.forEach(({ bar, lab, p, x }, i) => {
     const h = .8 + 17 * p * grow;
     bar.scale.y = h; bar.position.y = h / 2;
     const on = sel === i;
-    bar.material.emissiveIntensity = on ? 1.3 : (i === 0 ? .55 : .25);
+    const gold = won && i === 0;
+    bar.material.color.set(gold ? '#ffb931' : on ? '#7d8cff' : '#5468c9');
+    bar.material.emissive.set(gold ? '#ffb931' : on ? '#ffc449' : '#3d4fb0');
+    bar.material.emissiveIntensity = gold ? .9 : on ? .55 : .25;
     lab.position.set(x, h + 2.8, 0); lab.lookAt(camera.position);
-    lab.scale.setScalar(on ? 1.25 : 1);
+    lab.scale.setScalar(on ? 1.3 : 1);
   });
   for (let i = 0; i < 220; i++) {
     const row = Math.floor(i / 22), col = i % 22;
@@ -671,8 +676,10 @@ function shotScore(t) {
     _m.compose(_p, _q, _s); TAIL.setMatrixAt(i, _m);
   }
   TAIL.instanceMatrix.needsUpdate = true;
-  const win = smooth(ramp(lt, 4.85, 5.4));
+  const win = smooth(ramp(lt, 4.9, 5.4));
   if (win > 0) { const L = BARS[0].lab; L.position.y += win * 5; L.scale.setScalar(1.25 + win * .5); }
+  pickRing.visible = sel >= 0;
+  if (sel >= 0) { const pop = 1 + .35 * Math.exp(-(lt - lastHop) / .06); pickRing.position.copy(BARS[sel].lab.position); pickRing.position.z += .3; pickRing.lookAt(camera.position); pickRing.scale.setScalar(pop * (won ? .95 : .8) * BARS[sel].lab.scale.x); }
   focusOn(v3(330, 10, 0), .0010, .012);
   showCue('n_scr', ramp(lt, .8, 1.2));
 }
@@ -682,7 +689,7 @@ const WAITCAM = [
   [31.0, chipPt(-6, 30, 52), chipPt(0, 0, 0), 38],
   [33.4, chipPt(-3, 21, 33), chipPt(0, 1, -1), 38],
   [35.4, chipPt(4, 13, 36), chipPt(-1, 1.5, 2), 38],
-  [38.5, chipPt(16, 6.5, 33), chipPt(-3, 2, 2), 38],
+  [38.5, chipPt(14, 10, 36), chipPt(-3, 1.5, 1), 38],
   [41.4, chipPt(8, 9, 40), chipPt(-2, 1.5, 0), 38],
   [44.0, chipPt(-4, 24, 54), chipPt(1, 0, 3), 38],
   [46.4, chipPt(-5, 30, 60), chipPt(1, 0, 3), 38],
@@ -711,6 +718,7 @@ function shotWait(t) {
   setHBM(i => .2 + .5 * idle * (.6 + .4 * Math.sin(t * 2 + i)));
   showCue('n_h100', ramp(lt, .2, .6) * (1 - ramp(t, 33.2, 33.4)));
   showCue('n_wait', ramp(t, 43.4, 43.8));
+  showCue('n_bf16', ramp(t, 36.0, 36.4) * (1 - ramp(t, 40.8, 41.0)));
   showCue('n_xray', 1);
   timer.style.opacity = ramp(t, 31.0, 31.4);
   const mv = easeOut(ramp(t, 35.6, 43.0)) * 800;
@@ -738,8 +746,8 @@ function shotBatch(t) {
     const side = i % 2 ? 1 : -1, row = Math.floor(i / 2);
     const appear = easeOut(ramp(lt, 1.0 + i * .07, 1.6 + i * .07)) * (1 - ramp(t, 51.0 + i * .05, 51.6 + i * .05));
     c.visible = appear > 0;
-    c.position.set(side * 10.2, 22 + row * 8.5 + (1 - appear) * -4, 8 - row * 3);
-    c.scale.setScalar(1.3 * (.6 + .4 * appear)); c.lookAt(camera.position);
+    c.position.set(side * 9.0 - 1.2, 22 + row * 8.5 + (1 - appear) * -4, 8 - row * 3);
+    c.scale.setScalar(1.2 * (.6 + .4 * appear)); c.lookAt(camera.position);
     c.material.opacity = appear;
     drawCard(c, ramp(lt, 2.4 + i * .05, 2.8 + i * .05));
     const th = threads.children[i];
