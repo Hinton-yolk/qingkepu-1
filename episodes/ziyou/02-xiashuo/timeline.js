@@ -10,7 +10,7 @@
     // C · a rare fact: Kalai 的生日是 _ 月, twelve strips almost the same (12.5–20.5)
     flip: 12.5, rise3: 13.25, hover: 15.5, pick3: 16.5, fly3: 16.75, day: 17.25, pair: 17.75,
     // D · the exam (20.5–32)
-    exam: 20.5, rule: [21.75, 22.25, 22.75], cols: 23.5, cellStep: 0.125, cell0: 23.75, score: 26.0,
+    exam: 20.5, rule: [21.75, 22.25, 22.75], cols: 23.5, cellStep: 0.125, cell0: 23.75, score: 25.4,
     hush: 27.75, strikeRule: 28.0, newRule: 28.35, rescore: 28.75, rescoreEnd: 29.75, zeroWin: 30.25,
     // E · back to the card: 我不知道 (32–37.5)
     back: 32.0, stampBlue: 32.75, final: 33.5, tip: 35.0, end: 37.5,
