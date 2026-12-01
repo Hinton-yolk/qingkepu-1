@@ -204,8 +204,9 @@ const WALL = new THREE.Group(); WALL.position.set(80, 0, 0); scene.add(WALL);
 const NC = 7, NR = 12, TW = 2.3, TH = 1.25, GAP = .32;
 const wallX0 = -((NC - 1) * (TW + GAP)) / 2, wallTop = 25;
 function numTile(text, opts = {}) {
+  let cur = text;
   const tex = canvasTex(256, 140, (g, w, h) => {
-    g.clearRect(0, 0, w, h);
+    text = cur; g.clearRect(0, 0, w, h);
     g.fillStyle = opts.bg || '#1d2766'; rr(g, 4, 4, w - 8, h - 8, 22); g.fill();
     g.strokeStyle = opts.edge || 'rgba(150,170,255,.55)'; g.lineWidth = 5; rr(g, 4, 4, w - 8, h - 8, 22); g.stroke();
     g.fillStyle = opts.fg || '#e6eaff'; g.font = `700 70px ${NUMFONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -217,7 +218,19 @@ function numTile(text, opts = {}) {
     new THREE.MeshStandardMaterial({ color: '#28336f' }), new THREE.MeshStandardMaterial({ color: '#28336f' }),
     new THREE.MeshStandardMaterial({ color: '#28336f' }), new THREE.MeshStandardMaterial({ color: '#28336f' }),
     mat, new THREE.MeshStandardMaterial({ color: '#28336f' })]);
-  m.userData.face = mat; return m;
+  m.userData.face = mat;
+  m.userData.setText = (t) => { if (t === cur) return; cur = t; const u = tex.userData; u.draw(u.ctx, 256, 140); tex.needsUpdate = true; };
+  return m;
+}
+// react-bits DecryptedText 的做法改成按时间驱动：先乱码，再从左到右逐个定格（固定种子，每 50 ms 换一次乱码）
+function decrypt(final, t, tReveal, id) {
+  if (t < 0) return '气';
+  const step = Math.floor(t / .05);
+  return Array.from(final).map((ch, j) => {
+    if (t >= tReveal + j * .07) return ch;
+    if (!/[0-9]/.test(ch)) return ch; // 只乱跳数字位，保留小数点和负号，读起来仍像数
+    return String(Math.floor(hash(step * 7.13 + j * 3.1 + id * 11.7) * 10));
+  }).join('');
 }
 const fmt = (v) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
 const VEC = [], WM = [], OUT = [];
@@ -568,6 +581,7 @@ function shotWall(t) {
     const tx = wallX0 + c * (TW + GAP), ty = wallTop + 3.2;
     const k = easeOut(ramp(lt, c * .12, c * .12 + 1.1));
     v.position.set(lerp(-1, tx, k), lerp(wallTop + 1, ty, k), lerp(24, 0, k));
+    v.userData.setText(decrypt(fmt(vecVals[c]), lt - .2, .55 + c * .12, c));
     v.rotation.y = (1 - k) * 1.6 * (c % 2 ? 1 : -1); v.rotation.x = (1 - k) * .8; v.scale.setScalar(.5 + .5 * k);
   });
   const rowF = 7.0 - T.wall;

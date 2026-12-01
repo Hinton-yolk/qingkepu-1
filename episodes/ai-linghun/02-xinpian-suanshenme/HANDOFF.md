@@ -21,3 +21,12 @@
 - [ ] 混音：`ffmpeg -i out/full_silent.mp4 -i out/score.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest out/xinpian.mp4`
 - [ ] 自检、审核、监督、观众（Codex 已请用户登录，验证码可能过期）
 - 字幕时间表：`captions.md`
+
+## 进度（北京时间约 00:10）
+- [x] 全片 v2 渲完、混音：`out/xinpian.mp4`，motion_check PASS（见 `交付检查.md`）
+- [x] 监督复核（`要求清单.md` J 节）
+- [ ] 审核终审（运行中）→ 按必改修 → 重渲受影响段落 → 复核写「通过」
+- [ ] react-bits 解码效果已写进 scene.js（4.4–6 秒数字牌），需要重渲 4.4–13.4 段并拼接：
+      `node render.mjs video out/p_a.mp4 4.4 13.4` 后用 ffmpeg concat（帧号 132–402）替换
+- [ ] 观众：Codex 未登录
+- 闹钟：trig_01K6ArwxMNTDuDDiKYRjAsR5（北京时间 02:35）
