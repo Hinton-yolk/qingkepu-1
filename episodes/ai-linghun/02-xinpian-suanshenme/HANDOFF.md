@@ -30,3 +30,9 @@
       `node render.mjs video out/p_a.mp4 4.4 13.4` 后用 ffmpeg concat（帧号 132–402）替换
 - [ ] 观众：Codex 未登录
 - 闹钟：trig_01K6ArwxMNTDuDDiKYRjAsR5（北京时间 02:35）
+
+## 进度（北京时间 12-02 02:36，额度重置后）
+- [x] v3 成片 `out/xinpian.mp4`：按审核终审修完 4 条必改 + 建议；-14.0 LUFS，真峰值 -1.7 dBFS；motion_check PASS（静止 1%，最长 0.37 秒）
+- [ ] 审核复核 v3（只看改动）：额度用完时中断，已在 02:36 恢复
+- [ ] Gemini 听声画：flash 模型全部 503、pro 429，未成功
+- [ ] 观众：Codex 未登录
