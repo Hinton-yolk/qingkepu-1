@@ -12,28 +12,29 @@
   const W = 1080, H = 1920;
   const q = (s) => Math.round(s / E8) * E8;
   const S = {
+    // picture cues lead the subtitles by about 0.5 s (rule: 画面领先字幕 0.5–1 秒)
     h1: 0, lift: 0, liftEnd: 0.75, chart0: 0.75,
-    a1: 2.75, toHead: 2.75, eeg: 3.25,
-    a2: 5.0, pan: 5.0, panEnd: 6.75,
-    q1: 7.0, dive: 7.0, diveEnd: 8.25, xray: 8.0,
-    a3: 9.25, chip: 9.25, flip: 9.75,
-    a4: 11.0, led: 11.0, pulse: 11.5,
-    q2: 13.25, night: 13.25, rowM: 13.25, rowH: 13.75, rowS: 14.25,
-    a5: 15.5, play1: 15.75, play1End: 17.0,
-    a6: 17.75, play2: 17.75, play2End: 19.25, fall: 19.0,
-    q3: 20.0, boxes: 20.25,
-    a7: 22.25, spotDeep: 22.25,
-    a8: 24.5, deep: 24.5, light: 24.9,
-    q4: 26.75, spotRem: 26.75,
-    a9: 29.0, rem: 29.0,
-    a10: 31.25, still: 31.25,
-    q5: 33.75, hosp: 33.75,
-    a11: 35.75, agree: 35.75,
-    a12: 38.0, miss: 38.0,
-    q6: 40.25, phone: 40.25, phoneAns: 40.75,
-    q7: 42.75, back: 42.75, lift2: 42.75, lift2End: 43.5,
-    a13: 44.75, icons: 45.0, guess: 44.75,
-    tip: 47.75, week: 48.25,
+    a1: 2.75, toHead: 2.25, eeg: 2.75,
+    a2: 5.0, pan: 4.5, panEnd: 6.25,
+    q1: 7.0, dive: 6.5, diveEnd: 7.75, xray: 7.5,
+    a3: 9.25, chip: 8.75, flip: 9.25,
+    a4: 11.0, led: 10.5, pulse: 11.0,
+    q2: 13.25, night: 12.75, rowM: 12.75, rowH: 13.25, rowS: 13.75,
+    a5: 15.5, play1: 15.0, play1End: 16.25,
+    a6: 17.75, play2: 17.25, play2End: 18.75, fall: 18.5,
+    q3: 20.0, boxes: 19.5,
+    a7: 22.25, spotDeep: 21.75,
+    a8: 24.5, deep: 24.0, light: 24.4,
+    q4: 26.75, spotRem: 26.25,
+    a9: 29.0, rem: 28.5,
+    a10: 31.25, still: 30.75,
+    q5: 33.75, hosp: 33.25,
+    a11: 35.75, agree: 35.25,
+    a12: 38.0, miss: 37.5,
+    q6: 40.25, phone: 39.75, phoneAns: 40.25,
+    q7: 42.75, back: 42.25, lift2: 42.25, lift2End: 43.0,
+    a13: 44.75, icons: 44.25,
+    tip: 47.75, week: 47.25,
     end: 50.75, endMorph: 51.35, title1: 51.25, ep: 52.25, sting: 53.25,
   };
   const T = {}; for (const k in S) T[k] = +q(S[k]).toFixed(4);
@@ -78,8 +79,8 @@
   const QUESTIONS = ["h1", "q1", "q2", "q3", "q4", "q5", "q6", "q7"].map((k) => T[k]);
   const HITS = {
     lift: [T.liftEnd], whoosh: [T.toHead, T.night, T.back], dive: [T.dive], flip: [T.flip], led: [T.led],
-    question: QUESTIONS.slice(1), deep: [T.deep], rem: [T.rem], phone: [T.phoneAns], guess: [T.a13], sting: [T.sting],
-    stop: [T.deep - E8, T.a13 - E8],
+    question: QUESTIONS.slice(1), deep: [T.a8], rem: [T.a9], phone: [T.phoneAns], guess: [T.a13], sting: [T.sting],
+    stop: [T.a8 - E8, T.a13 - E8],   // the reveals land with the subtitle slam; the picture has already moved 0.5 s before
   };
   const TL = { BPM, BEAT, E8, S16, BAR, FPS, DUR, W, H, T, COPY, SUBS, HITS, QUESTIONS };
   if (typeof module !== "undefined" && module.exports) module.exports = TL;

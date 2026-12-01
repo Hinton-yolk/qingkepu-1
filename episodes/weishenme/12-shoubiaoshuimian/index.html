@@ -258,10 +258,10 @@ function sceneMorning(t, t0, t1, chartT0) {
     ctx.save(); ctx.translate(540, c.y + c.h); ctx.scale(pop, pop); ctx.translate(-540, -(c.y + c.h));
     glass(() => { ctx.beginPath(); ctx.roundRect(c.x, c.y, c.w, c.h, 40); }, { tint: 0.5, rim: 2.4, a: ca });
     ctx.globalAlpha = ca;
-    const px = c.x + 250, pw = c.w - 290 - (t >= T.icons && t < T.end ? 70 : 0) * E.p3out(prog(t, T.icons, T.icons + 0.4)), py = c.y + 36, ph = c.h - 72;
+    const px = c.x + 250, pw = c.w - 290 - (t >= T.icons && t < T.end ? 100 : 0) * E.p3out(prog(t, T.icons, T.icons + 0.4)), py = c.y + 36, ph = c.h - 72;
     bandLabels(c.x + 225, py, ph, 1, { size: 44 });
     hypno(px, py, pw, ph, up, finalWatch);
-    if (t >= T.icons && t < T.end) icons(c.x + c.w - 72, py, ph, t);
+    if (t >= T.icons && t < T.end) icons(c.x + c.w - 70, py, ph, t);
     ctx.restore();
     // a thin leader from the card to the watch
     leader(pose.x, c.y + c.h + 6, pose.x, pose.y - 160 * pose.s * 0.75, ca, 0.6 * ca);
@@ -275,7 +275,7 @@ function icons(x, y, h, t) {
     const k = E.p3out(prog(t, T.icons + b * 0.25, T.icons + b * 0.25 + 0.3)); if (k <= 0) continue;
     const cy = y + (b + 0.5) * bh, cx = x;
     ctx.save(); ctx.globalAlpha *= k; ctx.translate(cx, cy); ctx.scale(lerp(0.6, 1, k), lerp(0.6, 1, k));
-    ctx.beginPath(); ctx.roundRect(-34, -30, 68, 60, 14); ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fill(); ctx.strokeStyle = k < 1 ? C.acc : "rgba(255,255,255,0.95)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.scale(1.35, 1.05); ctx.beginPath(); ctx.roundRect(-34, -30, 68, 60, 14); ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fill(); ctx.strokeStyle = k < 1 ? C.acc : "rgba(255,255,255,0.95)"; ctx.lineWidth = 2; ctx.stroke();
     ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.beginPath();
     if (b === 0) { for (let i = 0; i <= 10; i++) { const xx = -24 + i * 4.8, yy = (i % 2 ? -1 : 1) * (6 + 8 * ((i * 7) % 3) / 2); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } }
     else { const sp = b === 3 ? 16 : b === 2 ? 11 : 0; let xx = -26; ctx.moveTo(-26, 8); const xs = b === 1 ? [-20, -15, -6, -2, 8, 11, 19] : []; if (sp) for (let p = -22; p < 26; p += sp) xs.push(p);
@@ -365,13 +365,13 @@ function sceneHospital(t) {
   ctx.restore();
   const ea = win(t, T.eeg, T.pan + 0.6, 0.35, 0.5);
   eegPanel(t, 120, 1180 - cam.dy, 840, 230, ea);
-  label(COPY.eegNote, 540, 1160 - cam.dy, t, T.eeg + 0.2, T.pan + 0.6, { size: 44, align: "center", a: ea > 0 ? 1 : 0 });
+  label(COPY.eegNote + " · " + COPY.demo, 540, 1160 - cam.dy, t, T.eeg + 0.2, T.pan + 0.6, { size: 44, align: "center", a: ea > 0 ? 1 : 0 });
   // the distance: an orange dashed line from the head to the watch
   if (t >= T.pan - 0.1 && t < T.dive + 0.6) {
     const hx = HEADW[0] - 20 + drift, hy = HEADW[1] - 80 - cam.dy, wx = ARMB.x + drift, wy = ARMB.y - cam.dy;
     const k = E.p2io(prog(t, T.pan, T.panEnd + 0.1)), fo = 1 - prog(t, T.dive, T.dive + 0.5);
     ctx.save(); ctx.globalAlpha = fo; ctx.setLineDash([18, 14]); ctx.lineDashOffset = -t * 40; ctx.strokeStyle = C.acc; ctx.lineWidth = 6; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(lerp(hx, wx, k), lerp(hy, wy - 150, k)); ctx.stroke(); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(lerp(hx, wx, k), lerp(hy, wy - 82, k)); ctx.stroke(); ctx.restore();
     ctx.save(); ctx.globalAlpha = fo; ctx.fillStyle = C.acc; ctx.beginPath(); ctx.arc(hx, hy, 10, 0, TAU); ctx.fill(); ctx.restore();
   }
 }
@@ -390,7 +390,7 @@ function blanketB() {   // the bed sheet under the arm (world coords)
 }
 
 // ================================================================ scene C: inside the watch
-const WC = { x: 540, y: 900, s: 3.0 };    // the big watch (screen px per image px)
+const WC = { x: 540, y: 925, s: 2.6 };    // the big watch (screen px per image px)
 function diveK(t) { return E.p3io(prog(t, T.dive, T.diveEnd)); }
 function strips(t) {    // the two live signals under the watch: 动作, 心跳 · 呼吸
   const am = E.p3out(prog(t, T.chip + 0.2, T.chip + 0.6)), ah = E.p3out(prog(t, T.pulse - 0.2, T.pulse + 0.2)), fo = 1 - prog(t, T.night, T.night + 0.5);
@@ -426,17 +426,18 @@ function sceneWatch(t) {
   const sp = (lx, ly) => [x + lx * s, y + ly * s];
   const chip = sp(CHIP[0] * INS, CHIP[1] * INS), led = sp(0, 30);
   spotlight(chip[0], chip[1], 150, 150, st.chip * 0.8);
-  if (t >= T.chip && t < T.night) { const k = E.p3out(prog(t, T.chip, T.chip + 0.35)); leader(250, 690, chip[0] - 40, chip[1] - 30, k); label(COPY.accel, 110, 676, t, T.chip, T.night, { size: 44 }); }
+  if (t >= T.chip && t < T.night) { const k = E.p3out(prog(t, T.chip, T.chip + 0.35)); leader(250, 676, chip[0] - 40, chip[1] - 30, k); label(COPY.accel, 110, 662, t, T.chip, T.night, { size: 44 }); }
+  label(COPY.demo, 110, 1180, t, T.xray + 0.3, T.night, { size: 44, weight: 400 });
   if (t >= T.led && t < T.night) { const k = E.p3out(prog(t, T.led, T.led + 0.35)); leader(860, 1150, led[0] + 70, led[1] + 10, k); label(COPY.ledNote, 1000, 1180, t, T.led, T.night, { size: 44, align: "right" }); }
-  label(COPY.someOnly, 1000, 676, t, T.pulse + 0.3, T.night, { size: 44, weight: 400, align: "right" });
+  label(COPY.someOnly, 1000, 662, t, T.pulse + 0.3, T.night, { size: 44, weight: 400, align: "right" });
 }
 
 // ================================================================ scene D: one night on one card — 动作 / 心跳·呼吸 / 阶梯图
-const NC = { x: 50, y: 630, w: 980, h: 810 }, PX0 = 330, PX1 = 990;
-const ROWM = { y: 670, h: 150 }, ROWH = { y: 845, h: 175 }, HYP = { y: 1060, h: 350 };
+const NC = { x: 50, y: 615, w: 980, h: 805 }, PX0 = 330, PX1 = 990;
+const ROWM = { y: 705, h: 130 }, ROWH = { y: 850, h: 165 }, HYP = { y: 1045, h: 350 };
 function playhead(t) {
-  if (t < 14.6) return 0;
-  if (t < T.play1) return 0.03 * prog(t, 14.6, T.play1);
+  if (t < T.rowS + 0.35) return 0;
+  if (t < T.play1) return 0.03 * prog(t, T.rowS + 0.35, T.play1);
   if (t < T.play1End) return lerp(0.03, 0.083, E.p2io(prog(t, T.play1, T.play1End)));
   if (t < T.play2) return 0.083;
   return lerp(0.083, 1, E.p2io(prog(t, T.play2, T.play2End)));
@@ -474,7 +475,8 @@ function sceneNight(t) {
   // the epoch under judgement: one slot at a time
   if (up > 0 && up < 1 && t < T.q3) { const i = Math.min(NE - 1, Math.floor(up * NE)), x = PX0 + i * (PX1 - PX0) / NE;
     ctx.save(); ctx.fillStyle = "rgba(255,74,28,0.12)"; ctx.fillRect(x, ROWM.y, (PX1 - PX0) / NE, HYP.y + HYP.h - ROWM.y); ctx.strokeStyle = C.acc; ctx.lineWidth = 2.5; ctx.strokeRect(x, ROWM.y, (PX1 - PX0) / NE, HYP.y + HYP.h - ROWM.y); ctx.restore(); }
-  label(COPY.bit, 540, ROWM.y - 2, t, T.rowS + 0.2, T.a5, { size: 44, weight: 400, align: "center" });
+  label(COPY.bit, PX0, NC.y + 68, t, T.rowS + 0.2, T.a5 + 0.5, { size: 44, weight: 400 });
+  label(COPY.demo, NC.x + NC.w - 30, NC.y + 68, t, T.night + 0.3, T.still + 0.5, { size: 44, weight: 400, align: "right", plate: false });
   // 15.5 moving → awake: a small arrow from the jagged motion to the 清醒 band
   if (t >= T.play1 && t < T.a6 + 0.4) { const k = E.p3out(prog(t, T.play1End - 0.3, T.play1End + 0.2)), fo = 1 - prog(t, T.a6, T.a6 + 0.4); arrowS(ux(0.04), ROWM.y + ROWM.h - 10, ux(0.04), HYP.y + 10, k, fo); }
   // 17.75 still → asleep: the three lower bands light up together
@@ -491,23 +493,22 @@ function sceneNight(t) {
     ctx.save(); ctx.globalAlpha *= 0.62 * d; ctx.beginPath(); ctx.rect(NC.x + 4, ROWM.y - 10, NC.w - 8, HYP.y + HYP.h - ROWM.y + 20); ctx.rect(x + w, ROWM.y - 10, -w, HYP.y + HYP.h - ROWM.y + 20); ctx.fillStyle = "rgba(236,238,241,1)"; ctx.fill("evenodd"); ctx.restore();
     obox(x, ROWM.y - 6, w, HYP.y + HYP.h - ROWM.y + 12, 1, d);
   }
-  for (const [seg, d, cx] of [[SEG.deep, dD, 830], [SEG.rem, dR, 420]]) if (d > 0.01) magnifier(seg, d, cx, 880, t);
+  for (const [seg, d, cx] of [[SEG.deep, dD, 840], [SEG.rem, dR, 500]]) if (d > 0.01) magnifier(seg, d, cx, 880, t);
   label(COPY.restLight, PX1, HYP.y + HYP.h * 0.5 + 8, t, T.light + 0.2, T.q4, { size: 44, align: "right" });
   ctx.restore();
 }
 
 function magnifier(seg, a, cx, cy, t) {
-  const r = 160, k = E.p3out(clamp(a)), sx = (ux(seg[0]) + ux(seg[1])) / 2, sy = ROWH.y + ROWH.h / 2;
+  const r = 140, k = E.p3out(clamp(a)), sx = (ux(seg[0]) + ux(seg[1])) / 2, sy = ROWH.y + ROWH.h / 2;
   ctx.save(); ctx.globalAlpha *= k;
   ctx.strokeStyle = "rgba(20,20,20,0.5)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(cx + (sx < cx ? -r : r) * 0.92, cy + 40); ctx.stroke();
   ctx.translate(cx, cy); ctx.scale(lerp(0.7, 1, k), lerp(0.7, 1, k));
   ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = "rgba(250,251,252,0.97)"; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = C.ink; ctx.stroke();
   ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r - 6, 0, TAU); ctx.clip();
   const i0 = Math.floor(seg[0] * PW), i1 = Math.floor(seg[1] * PW), n = i1 - i0, drift = (t * 6) % 1;
-  ctx.beginPath(); for (let j = 0; j < n; j++) { const px = -r + 10 + (j / n) * (2 * r - 20), py = 10 - SIG.he[i0 + j] * 62; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.beginPath(); for (let j = 0; j < n; j++) { const px = -r + 10 + (j / n) * (2 * r - 20), py = 30 - SIG.he[i0 + j] * 70; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
   ctx.strokeStyle = C.ink; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.stroke();
-  ctx.beginPath(); for (let j = 0; j < n; j++) { const px = -r + 10 + (j / n) * (2 * r - 20), py = 95 - SIG.br[i0 + j] * 40; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-  ctx.strokeStyle = "rgba(20,20,20,0.45)"; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.restore();
+  ctx.restore();
   ctx.restore();
 }
 
@@ -521,7 +522,7 @@ function sceneStill(t) {
   ctx.save(); ctx.font = `700 44px ${UI}`; ctx.fillStyle = "rgba(20,20,20,0.78)"; ctx.textBaseline = "middle"; ctx.fillText(COPY.rowHeart, x + 28, y + 50);
   ctx.beginPath(); ctx.rect(x + 20, y, w - 40, h); ctx.clip(); ctx.beginPath();
   const r = mulberry32(77), beats = []; let bt = -4; while (bt < 40) { beats.push(bt); bt += 0.22 + 0.42 * r(); }
-  for (let i = 0; i <= 220; i++) { const u = i / 220, tt = t - (1 - u) * 3; let v = 0; for (const b of beats) { const d = tt - b; if (d > -0.1 && d < 0.1) v += Math.exp(-((d / 0.035) ** 2)); }
+  for (let i = 0; i <= 220; i++) { const u = i / 220, tt = t - (1 - u) * 4.2; let v = 0; for (const b of beats) { const d = tt - b; if (d > -0.1 && d < 0.1) v += Math.exp(-((d / 0.035) ** 2)); }
     v += 0.55 * Math.sin(TAU * tt / 1.3 + Math.sin(tt * 1.7) * 2.4) * (0.6 + 0.4 * Math.sin(tt * 1.9));
     const px = x + 30 + u * (w - 60), py = y + h * 0.6 - v * 70; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
   ctx.strokeStyle = C.ink; ctx.lineWidth = 3.2; ctx.lineJoin = "round"; ctx.stroke(); ctx.restore();
@@ -529,7 +530,7 @@ function sceneStill(t) {
 }
 
 // ================================================================ scene D2: the hospital's chart above the watch's
-const HC = { y: 700, h: 300 }, WCH = { y: 1090, h: 300 };
+const HC = { y: 690, h: 300 }, WCH = { y: 1075, h: 300 };
 function sceneCompare(t) {
   const dr = 4 * Math.sin(0.6 * t);
   ctx.save(); ctx.translate(dr, 3 * Math.sin(0.8 * t));
@@ -546,6 +547,10 @@ function sceneCompare(t) {
   const ag = win(t, T.agree, T.miss, 0.3, 0.3);
   if (ag > 0.01) { for (const u of [0.95]) { ctx.save(); ctx.globalAlpha *= ag; ctx.strokeStyle = C.acc; ctx.lineWidth = 5; ctx.setLineDash([12, 10]); ctx.beginPath(); ctx.moveTo(ux(u), HC.y - 6); ctx.lineTo(ux(u), WCH.y + WCH.h + 6); ctx.stroke(); ctx.restore(); }
     ctx.save(); ctx.globalAlpha *= 0.35 * ag; ctx.fillStyle = "rgba(255,255,255,1)"; ctx.fillRect(ux(0.15), HC.y + HC.h / 4, ux(0.95) - ux(0.15), HC.h * 0.75); ctx.fillRect(ux(0.15), WCH.y + WCH.h / 4, ux(0.95) - ux(0.15), WCH.h * 0.75); ctx.restore(); }
+  // the stretch(es) being compared stay lit; the rest of both charts dims
+  const dimSegs = (segs, d) => { if (d <= 0.01) return; ctx.save(); ctx.globalAlpha *= 0.6 * d; ctx.beginPath(); ctx.rect(NC.x + 4, HC.y - 30, NC.w - 8, WCH.y + WCH.h - HC.y + 40);
+    for (const g of segs) { const x = ux(g[0]) - 6, w = ux(g[1]) - ux(g[0]) + 12; ctx.rect(x + w, HC.y - 10, -w, WCH.y + WCH.h - HC.y + 20); } ctx.fillStyle = "rgba(236,238,241,1)"; ctx.fill("evenodd"); ctx.restore(); };
+  dimSegs([SEG.miss1, SEG.miss2], win(t, T.miss + 0.3, T.phone, 0.4, 0.3)); dimSegs([SEG.phone], win(t, T.phoneAns, T.back, 0.3, 0.3));
   // 38.0 deep / REM in the hospital's chart, light in the watch's
   const ms = win(t, T.miss, T.phone, 0.4, 0.3);
   for (const seg of [SEG.miss1, SEG.miss2]) { const x = ux(seg[0]) - 5, w = ux(seg[1]) - ux(seg[0]) + 10; obox(x, HC.y - 4, w, WCH.y + WCH.h - HC.y + 8, E.p3out(prog(t, T.miss, T.miss + 0.45)), ms); }
@@ -562,8 +567,9 @@ function sceneCompare(t) {
 }
 // 草稿：举手机的手是占位画法，等用户的参考图（图片prompt.md ③）
 function phoneInset(t, a) {
-  const k = E.p3out(prog(t, T.phone, T.phone + 0.4)), x = 790, y = 820 + 30 * (1 - k);
+  const k = E.p3out(prog(t, T.phone, T.phone + 0.4)), x = 830, y = 1230 + 30 * (1 - k);
   ctx.save(); ctx.globalAlpha *= a;
+  ctx.translate(x, y); ctx.scale(0.78, 0.78); ctx.translate(-x, -y);
   glass(() => { ctx.beginPath(); ctx.roundRect(x - 210, y - 200, 420, 420, 40); }, { tint: 0.62, rim: 2.4 });
   ctx.beginPath(); ctx.roundRect(x - 210, y - 200, 420, 420, 40); ctx.clip();
   drawArm({ x: x + 10, y: y + 230, s: 0.42, rot: -Math.PI / 2 + 0.08 }, 1, { screen: 0, chart: null });

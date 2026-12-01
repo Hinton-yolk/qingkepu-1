@@ -152,14 +152,14 @@ function score() {
   each(T.pulse, T.night, 60 / 69, (t) => heartbeat(t, 0.45));                       // the heart in the strip
   // 4 the night: Dm–Bb–Gm–C, building; drums at the question; roll + half-beat stop into 深睡
   groove(T.night, T.q3, ["Dm", "Bb", "Gm", "C"], 1); pad(T.night, [50, 57, 62, 65], T.q3 - T.night, 0.6);
-  groove(T.q3, T.deep - E8, ["Dm", "Bb", "Gm", "C"], 2); mel(MEL, T.q3, 0.55);
-  roll(T.deep - E8 - 4 * B, T.deep - E8, (t, v) => snareBright(t, v), 0.15, 0.9); riser(T.deep - E8 - 2 * B, T.deep - E8, 0.7);
-  mel(RESOLVE, T.deep, 1.25); slamHit(T.deep); crash(T.deep, 1); groove(T.deep, T.q4, ["Bb", "C", "F", "F"], 3);
+  groove(T.q3, T.a8 - E8, ["Dm", "Bb", "Gm", "C"], 2); mel(MEL, T.q3, 0.55);
+  roll(T.a8 - E8 - 4 * B, T.a8 - E8, (t, v) => snareBright(t, v), 0.15, 0.9); riser(T.a8 - E8 - 2 * B, T.a8 - E8, 0.7);
+  mel(RESOLVE, T.a8, 1.25); slamHit(T.a8); crash(T.a8, 1); groove(T.a8, T.q4, ["Bb", "C", "F", "F"], 3);
   // 5 dreaming: the groove drops away; strings, scattered glock, an uneven heart
-  strings(T.q4, [53, 60, 65, 69], T.hosp - T.q4, 0.9); groove(T.q4, T.rem, ["Dm", "Bb"], 0);
+  strings(T.q4, [53, 60, 65, 69], T.hosp - T.q4, 0.9); groove(T.q4, T.a9, ["Dm", "Bb"], 0);
   { let t = T.q4 + 0.2, i = 0; const r = [0.5, 0.31, 0.62, 0.27, 0.44, 0.36, 0.58, 0.29]; while (t < T.hosp) { heartbeat(t, 0.4); t += r[i++ % r.length] + 0.2; } }
   { let t = T.q4, i = 0; const ms = [84, 89, 86, 93, 88, 81, 91, 86]; while (t < T.hosp - 0.3) { glock(t, ms[i % 8], 0.32, ((i % 3) - 1) * 0.4); t += [E8, 2 * E8, E8 * 1.5, 3 * E8][i++ % 4]; } }
-  timp(T.rem, 41, 1); crash(T.rem, 0.8); mel(MOTIF.slice(0, 3), T.rem, 0.9); groove(T.rem, T.still, ["Bb", "C", "F"], 1);
+  timp(T.a9, 41, 1); crash(T.a9, 0.8); mel(MOTIF.slice(0, 3), T.a9, 0.9); groove(T.a9, T.still, ["Bb", "C", "F"], 1);
   // 6 how good is the guess: thinner, a minor colour; the phone answer pops
   groove(T.hosp, T.miss, ["Dm", "Am", "Bb", "C"], 1); groove(T.miss, T.back, ["Gm", "Dm", "Eb", "C"], 1); arp(T.miss, T.back, ["Gm", "Dm", "Eb", "C"], 0.22, 0);
   // 7 closing: back to the morning, drums; half-beat stop; the answer up a whole step, the full band; tip lighter; end card motif
