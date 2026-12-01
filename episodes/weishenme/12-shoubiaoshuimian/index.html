@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>EP.12 手表睡眠</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; }
+  @font-face { font-family: "Smiley"; src: url("assets/fonts/smiley.woff2") format("woff2"); }
+  @font-face { font-family: "NotoSC"; font-weight: 700; src: url("assets/fonts/noto-sc-bold.woff2") format("woff2"); }
+  @font-face { font-family: "NotoSC"; font-weight: 400; src: url("assets/fonts/noto-sc-regular.woff2") format("woff2"); }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline.js"></script>
+<script src="assets/people/arm.js"></script>
+<script>
+// EP.12 手表睡眠 — 第二季：半透明玻璃实物。window.seek(t) paints frame t; a pure function of t (seeded noise only).
+// Scenes: A 早上抬手看表（0–2.75，42.75–50.75）· B 医院贴电极 → 镜头沿胳膊滑到表（2.75–7）· C 钻进表：加速度计、绿灯（7–13.25）
+//         D 一整晚的图：动作、心跳呼吸、阶梯图（13.25–31.25）· E 手腕摊着不动（31.25–33.75）· D2 医院 vs 手表（33.75–42.75）· 片尾卡
+const { T, COPY, SUBS, W, H, DUR, E8 } = TL;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const C = {
+  bg0: "#EEF0F2", bg1: "#DCE1E6", ink: "#141414", acc: "#FF4A1C", skin: "#EBCBA5", skinSh: "#D6AD84",
+  screen: "#101317", green: "60,220,120",
+  band: ["rgb(200,209,227)", "rgb(150,167,207)", "rgb(104,126,184)", "rgb(58,77,134)"],   // 清醒 / 快速眼动 / 浅睡 / 深睡：同一种灰蓝的深浅
+};
+const DISPLAY = "Smiley", UI = "NotoSC";
+const TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const E = { p2io: (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2), p3out: (x) => 1 - Math.pow(1 - x, 3), p3io: (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2), smooth: (x) => x * x * (3 - 2 * x) };
+const win = (t, a, b, fi = 0.25, fo = 0.25) => E.p3out(prog(t, a, a + fi)) * (1 - E.p2io(prog(t, b - fo, b)));
+function spring(x, w = 15, z = 0.72) { if (x <= 0) return 0; return 1 - Math.exp(-z * w * x) * Math.cos(w * Math.sqrt(1 - z * z) * x); }
+function slamScale(u) { if (u <= 0) return 1.55; if (u < 0.09) return lerp(1.55, 0.94, E.p2io(u / 0.09)); if (u < 0.17) return lerp(0.94, 1, E.p2io((u - 0.09) / 0.08)); return 1; }
+function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// ================================================================ background + glass
+let BG = null, BGBLUR = null;
+function paintBackground(c2) {
+  const g = c2.createLinearGradient(0, 0, 0, H); g.addColorStop(0, C.bg0); g.addColorStop(1, C.bg1); c2.fillStyle = g; c2.fillRect(0, 0, W, H);
+  const blob = (x, y, r, col) => { const rg = c2.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, "rgba(255,255,255,0)"); c2.fillStyle = rg; c2.fillRect(0, 0, W, H); };
+  blob(860, 820, 640, "rgba(255,150,110,0.24)"); blob(160, 1250, 720, "rgba(120,160,255,0.24)"); blob(540, 1500, 520, "rgba(255,255,255,0.5)");
+}
+function buildBG() {
+  BG = document.createElement("canvas"); BG.width = W; BG.height = H; paintBackground(BG.getContext("2d"));
+  BGBLUR = document.createElement("canvas"); BGBLUR.width = W; BGBLUR.height = H; const b = BGBLUR.getContext("2d"); b.filter = "blur(28px)"; b.drawImage(BG, 0, 0);
+}
+let TNOW = 0;
+// frosted glass: pathFn() is traced in the current transform; the fills are done in screen space
+function glass(pathFn, { tint = 0.3, sheen = -0.7, rim = 2.4, dark = 0, a = 1 } = {}) {
+  if (a <= 0.01) return;
+  sheen += 0.22 * Math.sin(0.9 * TNOW);
+  ctx.save(); ctx.globalAlpha *= a; pathFn(); ctx.clip(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(BGBLUR, 0, 0);
+  ctx.fillStyle = `rgba(255,255,255,${tint})`; ctx.fillRect(0, 0, W, H);
+  if (dark) { ctx.fillStyle = `rgba(40,50,70,${dark})`; ctx.fillRect(0, 0, W, H); }
+  const b = 1400, g = ctx.createLinearGradient(540 - b * Math.cos(sheen), 1000 - b * Math.sin(sheen), 540 + b * Math.cos(sheen), 1000 + b * Math.sin(sheen));
+  g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.42, "rgba(255,255,255,0.05)"); g.addColorStop(0.47, "rgba(255,255,255,0.36)");
+  g.addColorStop(0.5, "rgba(255,255,255,0.08)"); g.addColorStop(0.56, "rgba(255,255,255,0.18)"); g.addColorStop(0.6, "rgba(255,255,255,0.02)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore(); ctx.restore();
+  ctx.save(); ctx.globalAlpha *= a; pathFn(); ctx.lineWidth = rim; ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.stroke(); ctx.lineWidth = rim * 0.42; ctx.strokeStyle = "rgba(80,90,110,0.25)"; ctx.stroke(); ctx.restore();
+}
+function shadow(x, y, rx, ry, a) { ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(30,40,60,${a})`); g.addColorStop(1, "rgba(30,40,60,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, TAU); ctx.fill(); ctx.restore(); }
+
+// ================================================================ text helpers
+const MEASURE = new Map();
+function mw(font, s) { const k = font + "|" + s; let v = MEASURE.get(k); if (v === undefined) { ctx.font = font; v = ctx.measureText(s).width; MEASURE.set(k, v); } return v; }
+function parse(str) { const out = []; let a = 0; for (const ch of str) { if (ch === "[") { a = 1; continue; } if (ch === "]") { a = 0; continue; } out.push({ ch, a }); } return out; }
+const plain = (s) => s.replace(/[\[\]]/g, "");
+function label(str, x, y, t, t0, t1, o = {}) {
+  if (t < t0 || t >= t1) return;
+  const size = o.size ?? 44, font = `${o.weight ?? 700} ${size}px ${UI}`, wv = mw(font, str);
+  const k = E.p3out(prog(t, t0, t0 + 0.28)), e = prog(t, t1 - 0.2, t1);
+  const left = o.align === "right" ? x - wv : o.align === "center" ? x - wv / 2 : x;
+  ctx.save(); ctx.font = font; ctx.textBaseline = "alphabetic"; ctx.globalAlpha *= (o.a ?? 1);
+  if (o.plate !== false) { ctx.save(); ctx.globalAlpha *= 0.85 * k * (1 - e); ctx.beginPath(); ctx.roundRect(left - 16, y - size - 2, wv + 32, size + 20, 16); ctx.fillStyle = "rgba(255,255,255,0.72)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.95)"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); }
+  ctx.beginPath(); ctx.rect(left - 4, y - size * 1.3, (wv + 8) * k, size * 1.7); ctx.clip();
+  ctx.globalAlpha *= (o.alpha ?? 1) * (1 - e); ctx.fillStyle = o.col ?? "rgba(20,20,20,0.82)"; ctx.fillText(str, left, y); ctx.restore();
+}
+function leader(x0, y0, x1, y1, k = 1, a = 1) { if (k <= 0 || a <= 0.01) return; ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = "rgba(20,20,20,0.55)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(lerp(x0, x1, k), lerp(y0, y1, k)); ctx.stroke(); if (k >= 0.99) { ctx.fillStyle = C.acc; ctx.beginPath(); ctx.arc(x1, y1, 7, 0, TAU); ctx.fill(); } ctx.restore(); }
+function obox(x, y, w, h, k, a = 1) { if (k <= 0.01 || a <= 0.01) return; ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = C.acc; ctx.lineWidth = 5; ctx.lineJoin = "round"; const p = 2 * (w + h) * k; ctx.setLineDash([p, 1e5]); ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.stroke(); ctx.restore(); }
+function spotlight(cx, cy, rx, ry, a) { if (a <= 0.01) return; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.fillStyle = `rgba(236,238,241,${0.55 * a})`; ctx.filter = "blur(30px)"; ctx.fill("evenodd"); ctx.filter = "none"; ctx.restore(); }
+function arrowS(x0, y0, x1, y1, k, a = 1) { if (k <= 0.01 || a <= 0.01) return; const x = lerp(x0, x1, k), y = lerp(y0, y1, k), ang = Math.atan2(y1 - y0, x1 - x0); ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = C.acc; ctx.fillStyle = C.acc; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke(); ctx.translate(x, y); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -12); ctx.lineTo(-8, 12); ctx.closePath(); ctx.fill(); ctx.restore(); }
+
+// ================================================================ the night (shared data): 48 epochs, what the watch records and what the hospital scores
+// stages: 0 清醒 · 1 快速眼动 · 2 浅睡 · 3 深睡 (schematic, see FACTS #7: wrist devices mostly miss deep/REM as light, and still wake as sleep)
+const NE = 48, uC = (i) => (i + 0.5) / NE;
+function watchStage(u) { return u < 0.08 ? 0 : u < 0.28 ? 2 : u < 0.37 ? 3 : u < 0.52 ? 2 : u < 0.6 ? 1 : u < 0.95 ? 2 : 0; }
+function hospStage(u) { return u < 0.15 ? 0 : u < 0.24 ? 2 : u < 0.42 ? 3 : u < 0.5 ? 2 : u < 0.62 ? 1 : u < 0.64 ? 2 : u < 0.71 ? 3 : u < 0.8 ? 2 : u < 0.9 ? 1 : u < 0.95 ? 2 : 0; }
+const moving = (u) => u < 0.08 || u > 0.95;
+const SEG = { deep: [0.28, 0.37], rem: [0.52, 0.6], phone: [0.08, 0.15], miss1: [0.64, 0.71], miss2: [0.8, 0.9] };
+// per-pixel signals over a 600-px night
+const PW = 600, SIG = (() => {
+  const r = mulberry32(12), mo = new Float32Array(PW), he = new Float32Array(PW), br = new Float32Array(PW), beats = [];
+  for (let x = 0; x < PW; x++) { const u = x / PW; mo[x] = moving(u) ? (r() * 2 - 1) * (0.45 + 0.55 * r()) : (r() * 2 - 1) * 0.04; }
+  let x = 2; while (x < PW) { beats.push(x); const s = watchStage(x / PW); x += s === 3 ? 13 : s === 2 ? 10 : s === 1 ? 4 + 8 * r() : 6; }
+  let ph = 0, amp = 1;
+  for (let x = 0; x < PW; x++) { const u = x / PW, s = watchStage(u); ph += TAU / (s === 3 ? 40 : s === 2 ? 30 : s === 1 ? 10 + 22 * r() : 18); if (s === 1) amp = clamp(amp + (r() - 0.5) * 0.35, 0.35, 1.4); else amp = lerp(amp, 1, 0.1);
+    let p = 0; for (const b of beats) { const d = x - b; if (d > -6 && d < 6) p += Math.exp(-((d / 1.4) ** 2)) * (s === 1 ? 0.7 + 0.6 * ((b * 7.3) % 1) : 1); }
+    br[x] = amp * Math.sin(ph); he[x] = p + 0.3 * br[x]; }
+  return { mo, he, br };
+})();
+
+// ================================================================ the arm (traced from the user's reference image, EP.07 arm-top) and the watch
+const AT = window.ARM_TOP, WRIST = [1150, 368];
+const SKIN_STOPS = [[0, "#E3BE97"], [0.24, "#F8E6CF"], [0.5, "#F0D4B2"], [0.82, "#E2BA92"], [1, "#D3A77E"]];
+function armPath() { ctx.beginPath(); AT.pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); }
+// pose: wrist centre on screen (x, y), scale (screen px per image px), rotation (rad, 0 = forearm pointing right)
+function drawArm(pose, a = 1, watch = null) {
+  if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(pose.x, pose.y); ctx.rotate(pose.rot); ctx.scale(pose.s, pose.s); ctx.translate(-WRIST[0], -WRIST[1]);
+  const g = ctx.createLinearGradient(0, 240, 0, 500); for (const [o, c] of SKIN_STOPS) g.addColorStop(o, c);
+  armPath(); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); armPath(); ctx.clip(); ctx.filter = `blur(${(7 * pose.s).toFixed(1)}px)`; ctx.strokeStyle = "rgba(176,118,78,0.32)"; ctx.lineWidth = 22; armPath(); ctx.stroke(); ctx.filter = "none";
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const c of AT.creases) { ctx.beginPath(); c.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.strokeStyle = "rgba(160,104,66,0.38)"; ctx.lineWidth = 2 / Math.max(0.4, pose.s) + 1; ctx.stroke(); }
+  for (const n of AT.nails) { ctx.beginPath(); n.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.fillStyle = "rgba(246,214,204,0.9)"; ctx.fill(); ctx.strokeStyle = "rgba(170,110,90,0.5)"; ctx.lineWidth = 1.6; ctx.stroke(); }
+  if (watch) { ctx.translate(WRIST[0], WRIST[1]); strap(watch); }
+  ctx.restore();
+  armPath(); ctx.strokeStyle = "rgba(120,78,44,0.55)"; ctx.lineWidth = 2.6 / pose.s; ctx.stroke();
+  ctx.restore();
+  if (watch) { ctx.save(); ctx.globalAlpha *= a; ctx.translate(pose.x, pose.y); ctx.rotate(pose.rot); ctx.scale(pose.s, pose.s); drawWatch(watch); ctx.restore(); }
+}
+const WF = { w: 156, h: 182, r: 44 }, INS = 0.76;   // a real watch case is narrower than the wrist, so the strap shows on both sides            // the watch face in image px (along the arm × across it)
+function strapStub(a = 1) {
+  const g = ctx.createLinearGradient(0, -WF.h * 1.05, 0, WF.h * 1.05); g.addColorStop(0, "rgba(70,78,92,0)"); g.addColorStop(0.25, "rgba(70,78,92,0.8)"); g.addColorStop(0.75, "rgba(70,78,92,0.8)"); g.addColorStop(1, "rgba(70,78,92,0)");
+  ctx.save(); ctx.globalAlpha *= a; ctx.beginPath(); ctx.roundRect(-WF.w * 0.37, -WF.h * 1.05, WF.w * 0.74, WF.h * 2.1, 30); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 2; for (const x of [-WF.w * 0.3, WF.w * 0.3]) { ctx.beginPath(); ctx.moveTo(x, -WF.h); ctx.lineTo(x, WF.h); ctx.stroke(); } ctx.restore();
+}
+function strap(w) { ctx.save(); ctx.beginPath(); ctx.rect(-60, -150, 120, 300); ctx.fillStyle = "rgba(70,78,92,0.88)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 2; for (const x of [-48, 48]) { ctx.beginPath(); ctx.moveTo(x, -150); ctx.lineTo(x, 150); ctx.stroke(); } ctx.restore(); }
+// the watch in its own frame (centre at 0,0, x along the arm). w = { screen: 0..1 (lit), chart: fn(x,y,w,h) | null, xray: 0..1, chip, led, tiltBack }
+function facePath() { ctx.beginPath(); ctx.roundRect(-WF.w / 2, -WF.h / 2, WF.w, WF.h, WF.r); }
+function drawWatch(w) {
+  shadowLocal();
+  glass(facePath, { tint: 0.38, rim: 3, a: 1 });
+  const x = w.xray || 0;
+  // the screen: black glass, lit content
+  const sw = WF.w - 34, sh = WF.h - 34;
+  ctx.save(); ctx.globalAlpha *= 1 - 0.85 * x; ctx.beginPath(); ctx.roundRect(-sw / 2, -sh / 2, sw, sh, WF.r - 16); ctx.fillStyle = C.screen; ctx.fill();
+  if (w.screen > 0.01 && w.chart) { ctx.save(); ctx.clip(); ctx.globalAlpha *= w.screen; w.chart(-sw / 2 + 14, -sh / 2 + 22, sw - 28, sh - 44); ctx.restore(); }
+  const g = ctx.createLinearGradient(-sw / 2, -sh / 2, sw / 2, sh / 2); g.addColorStop(0, "rgba(255,255,255,0.16)"); g.addColorStop(0.45, "rgba(255,255,255,0.02)"); g.addColorStop(1, "rgba(255,255,255,0.06)");
+  ctx.beginPath(); ctx.roundRect(-sw / 2, -sh / 2, sw, sh, WF.r - 16); ctx.fillStyle = g; ctx.fill(); ctx.restore();
+  if (x > 0.01) insides(w, x);
+  // the crown
+  ctx.save(); ctx.beginPath(); ctx.roundRect(WF.w / 2 - 4, -30, 16, 44, 6); ctx.fillStyle = "rgba(200,206,216,0.9)"; ctx.fill(); ctx.restore();
+}
+function shadowLocal() { ctx.save(); ctx.globalAlpha *= 0.35; ctx.filter = "blur(10px)"; ctx.beginPath(); ctx.roundRect(-WF.w / 2 + 6, -WF.h / 2 + 12, WF.w, WF.h, WF.r); ctx.fillStyle = "rgba(30,40,60,0.6)"; ctx.fill(); ctx.restore(); }
+// what is inside, seen through the case: battery, the accelerometer chip, and (on the back) the green LEDs + photodiode
+const CHIP = [-52, -62], LEDS = [[-26, 34], [26, 34]], PD = [0, 66];
+function insides(w, x) {
+  ctx.save(); ctx.globalAlpha *= x; ctx.scale(INS, INS);
+  ctx.beginPath(); ctx.roundRect(-70, -40, 140, 90, 14); ctx.fillStyle = "rgba(120,130,150,0.22)"; ctx.fill(); ctx.strokeStyle = "rgba(80,90,110,0.35)"; ctx.lineWidth = 1.5; ctx.stroke();   // battery
+  // the back sensor window
+  ctx.beginPath(); ctx.arc(0, 48, 52, 0, TAU); ctx.fillStyle = "rgba(30,36,46,0.28)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1.5; ctx.stroke();
+  const led = w.led || 0;
+  for (const [lx, ly] of LEDS) {
+    if (led > 0.01) { const gl = ctx.createRadialGradient(lx, ly, 0, lx, ly, 40); gl.addColorStop(0, `rgba(${C.green},${0.85 * led})`); gl.addColorStop(1, `rgba(${C.green},0)`); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(lx, ly, 40, 0, TAU); ctx.fill(); }
+    ctx.beginPath(); ctx.roundRect(lx - 7, ly - 7, 14, 14, 3); ctx.fillStyle = led > 0.01 ? `rgba(${C.green},${0.55 + 0.45 * led})` : "rgba(90,140,110,0.8)"; ctx.fill();
+  }
+  ctx.beginPath(); ctx.roundRect(PD[0] - 9, PD[1] - 9, 18, 18, 3); ctx.fillStyle = "rgba(40,44,60,0.85)"; ctx.fill();
+  // the accelerometer chip: a little package with a proof mass on springs inside (schematic)
+  const c = w.chip || 0;
+  ctx.save(); ctx.translate(CHIP[0], CHIP[1]); ctx.beginPath(); ctx.roundRect(-20, -20, 40, 40, 4); ctx.fillStyle = "rgba(44,48,58,0.9)"; ctx.fill();
+  if (c > 0.01) { ctx.strokeStyle = C.acc; ctx.lineWidth = 2.5; ctx.globalAlpha *= c; ctx.beginPath(); ctx.roundRect(-20, -20, 40, 40, 4); ctx.stroke(); }
+  const off = (w.massOff || 0) * 4; ctx.globalAlpha = Math.max(ctx.globalAlpha, 0.9); ctx.fillStyle = "rgba(210,214,222,0.95)"; ctx.fillRect(-7 + off, -7, 14, 14);
+  ctx.strokeStyle = "rgba(210,214,222,0.8)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(-7 + off, 0); ctx.moveTo(7 + off, 0); ctx.lineTo(16, 0); ctx.stroke();
+  ctx.restore(); ctx.restore();
+}
+
+// ================================================================ the hypnogram
+// a chart: bands top→bottom 清醒 / 快速眼动 / 浅睡 / 深睡; stageAt(i) → { b: band (or -1 = asleep, not yet sorted), k: 0..1 how far it has settled }
+function hypno(x, y, w, h, upTo, stageAt, o = {}) {
+  const bh = h / 4, ew = w / NE;
+  if (o.grid !== false) { ctx.save(); ctx.strokeStyle = o.dark ? "rgba(255,255,255,0.12)" : "rgba(60,70,100,0.14)"; ctx.lineWidth = 1; for (let b = 1; b < 4; b++) { ctx.beginPath(); ctx.moveTo(x, y + b * bh); ctx.lineTo(x + w, y + b * bh); ctx.stroke(); } ctx.restore(); }
+  for (let i = 0; i < NE; i++) {
+    const u = uC(i); if (u > upTo) break;
+    const s = stageAt(i); if (!s) continue;
+    const pad = Math.min(5, bh * 0.12), ambT = y + bh + pad, ambH = 3 * bh - 2 * pad;
+    let top, hh, col, al = s.a ?? 1;
+    if (s.b < 0) { top = ambT; hh = ambH; col = "rgba(120,140,190,0.3)"; }
+    else { const bt = y + s.b * bh + pad, bhh = bh - 2 * pad, k = s.k ?? 1; top = lerp(ambT, bt, k); hh = lerp(ambH, bhh, k); col = C.band[s.b]; if (k < 1 && s.from === -1) al *= lerp(0.6, 1, k); }
+    ctx.save(); ctx.globalAlpha *= al; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x + i * ew + 0.6, top, ew - 1.2, hh, Math.min(4, ew * 0.25)); ctx.fill(); ctx.restore();
+  }
+}
+const finalWatch = (i) => ({ b: watchStage(uC(i)), k: 1 });
+const finalHosp = (i) => ({ b: hospStage(uC(i)), k: 1 });
+function bandLabels(x, y, h, a = 1, o = {}) {
+  const bh = h / 4; ctx.save(); ctx.globalAlpha *= a; ctx.font = `${o.weight ?? 700} ${o.size ?? 44}px ${UI}`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  COPY.stages.forEach((s, b) => { ctx.fillStyle = o.glow && o.glow[b] ? `rgba(20,20,20,${0.82})` : o.col ?? "rgba(20,20,20,0.78)"; ctx.fillText(s, x, y + (b + 0.5) * bh); });
+  ctx.restore();
+}
+
+// ================================================================ subtitles (version A: frosted glass card, centred)
+const SUB = { y0: 236, size: 104, lh: 138, pad: 60 };
+function subMetrics(s) { const three = s.lines.length === 3, size = three ? 96 : SUB.size, lh = three ? 124 : SUB.lh; const font = `${size}px ${DISPLAY}`;
+  const wMax = Math.max(...s.lines.map((l) => mw(font, plain(l)))); return { size, lh, font, w: Math.min(W - 96, wMax + 120), h: s.lines.length * lh + 74 }; }
+function drawSubs(t) {
+  let i = SUBS.findIndex((s) => t >= s.t0 && t < s.t1); if (i < 0) return;
+  const s = SUBS[i], m = subMetrics(s), prev = i > 0 && SUBS[i - 1].t1 >= s.t0 - 0.01 ? subMetrics(SUBS[i - 1]) : null;
+  const u = E.p3out(prog(t, s.t0, s.t0 + 0.28)), cw = prev ? lerp(prev.w, m.w, u) : m.w, ch = prev ? lerp(prev.h, m.h, u) : m.h;
+  const appear = prev || s.t0 === 0 ? 1 : E.p3out(prog(t, s.t0, s.t0 + 0.3)), leave = s.key === "tip" ? 1 - E.p2io(prog(t, s.t1 - 0.3, s.t1)) : 1;
+  const ca = appear * leave, x0 = (W - cw) / 2, y0 = SUB.y0 + 20 * (1 - appear);
+  const card = () => { ctx.beginPath(); ctx.roundRect(x0, y0, cw, ch, 44); };
+  ctx.save(); ctx.globalAlpha = ca; ctx.shadowColor = "rgba(40,50,80,0.16)"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18; card(); ctx.fillStyle = "rgba(255,255,255,0.02)"; ctx.fill(); ctx.restore();
+  glass(card, { tint: 0.55, sheen: -0.35, rim: 2, a: ca });
+  if (s.key === "tip") label(COPY.tipTag, x0 + 24, y0 - 18, t, s.t0, s.t1, { size: 44, col: C.acc });
+  const exit = 0.14;
+  s.lines.forEach((str, li) => {
+    const chars = parse(str), lineT = s.t0 === 0 ? 0 : s.t0 + li * 0.14, wline = mw(m.font, plain(str));
+    let x = (W - wline) / 2; const y = y0 + 60 + m.size * 0.86 + li * m.lh;
+    ctx.save();
+    if (s.style === "slam") { const sc = slamScale(t - lineT), cy = y - m.size * 0.35; ctx.translate(540, cy); ctx.scale(sc, sc); ctx.translate(-540, -cy); }
+    ctx.font = m.font; ctx.textBaseline = "alphabetic";
+    let kx = null, kw = 0;
+    chars.forEach((c, j) => {
+      const lt = t - (lineT + j * 0.05); const w = mw(m.font, c.ch);
+      let a = 1, blur = 0; if (s.style === "blur" && s.t0 > 0) { const k = clamp(lt / 0.13); a = k; blur = 9 * (1 - k); } else if (t < lineT) a = 0;
+      if (t > s.t1 - exit && s.key !== "tip") { const e = clamp((t - (s.t1 - exit)) / exit); a *= 1 - e; blur = Math.max(blur, 10 * e); }
+      if (c.a) { if (kx === null) kx = x; kw = x + w - kx; }
+      if (a > 0.003) { ctx.globalAlpha = a * leave; ctx.filter = blur > 0.3 ? `blur(${blur.toFixed(1)}px)` : "none"; ctx.fillStyle = c.a ? C.acc : C.ink; ctx.fillText(c.ch, x, y); }
+      x += w;
+    });
+    ctx.filter = "none";
+    if (kx !== null) { const k = E.p3out(prog(t, lineT + 0.35, lineT + 0.65)), fo = s.key === "tip" ? leave : 1 - prog(t, s.t1 - exit, s.t1); ctx.globalAlpha = fo; ctx.fillStyle = C.acc; ctx.beginPath(); ctx.roundRect(kx, y + 16, kw * k, 9, 4.5); ctx.fill(); }
+    ctx.restore();
+  });
+}
+
+// ================================================================ scene A: the morning — the wrist comes up off the blanket, the watch shows last night
+function blanket(t, y0 = 1250) {
+  ctx.save(); const g = ctx.createLinearGradient(0, y0 - 60, 0, H); g.addColorStop(0, "rgba(247,243,238,0.97)"); g.addColorStop(1, "rgba(226,219,210,0.97)");
+  ctx.beginPath(); ctx.moveTo(0, y0 + 40); ctx.bezierCurveTo(300, y0 - 40, 700, y0 + 70, W, y0 - 10); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, y0 + 40); ctx.bezierCurveTo(300, y0 - 40, 700, y0 + 70, W, y0 - 10); ctx.stroke();
+  // soft folds
+  ctx.filter = "blur(14px)"; ctx.strokeStyle = "rgba(170,150,130,0.25)"; ctx.lineWidth = 26;
+  ctx.beginPath(); ctx.moveTo(-40, y0 + 260); ctx.bezierCurveTo(260, y0 + 180 + 6 * Math.sin(0.4 * t), 520, y0 + 330, 1120, y0 + 220); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(160, y0 + 520); ctx.bezierCurveTo(420, y0 + 430, 760, y0 + 560, 1120, y0 + 470); ctx.stroke();
+  ctx.restore();
+}
+const CARD = { x: 80, y: 640, w: 920, h: 360 };
+function armPoseA(t, t0, t1) {     // resting → lifted
+  const k = E.p3io(prog(t, t0, t1));
+  return { x: lerp(420, 440, k) + 6 * Math.sin(0.7 * t), y: lerp(1330, 1185, k) + 4 * Math.sin(0.9 * t + 1), s: lerp(1.12, 1.3, k), rot: lerp(0.1, -0.05, k) };
+}
+function watchChart(upTo) { return (x, y, w, h) => { hypno(x, y, w, h, upTo, finalWatch, { dark: true }); }; }
+function sceneMorning(t, t0, t1, chartT0) {
+  blanket(t);
+  const pose = armPoseA(t, t0, t1), lit = prog(t, t0 + 0.25, t0 + 0.6), up = E.p2io(prog(t, chartT0, chartT0 + 1.6));
+  shadow(pose.x + 40, pose.y + 120 * (1 - prog(t, t0, t1)) + 90, 520, 70, 0.18);
+  drawArm(pose, 1, { screen: lit, chart: watchChart(up) });
+  // the pop-out card: the same chart, big enough to read
+  const ca = E.p3out(prog(t, chartT0 - 0.25, chartT0 + 0.2)) * cardFade(t);
+  if (ca > 0.01) {
+    const c = CARD, pop = lerp(0.94, 1, ca);
+    ctx.save(); ctx.translate(540, c.y + c.h); ctx.scale(pop, pop); ctx.translate(-540, -(c.y + c.h));
+    glass(() => { ctx.beginPath(); ctx.roundRect(c.x, c.y, c.w, c.h, 40); }, { tint: 0.5, rim: 2.4, a: ca });
+    ctx.globalAlpha = ca;
+    const px = c.x + 250, pw = c.w - 290 - (t >= T.icons && t < T.end ? 70 : 0) * E.p3out(prog(t, T.icons, T.icons + 0.4)), py = c.y + 36, ph = c.h - 72;
+    bandLabels(c.x + 225, py, ph, 1, { size: 44 });
+    hypno(px, py, pw, ph, up, finalWatch);
+    if (t >= T.icons && t < T.end) icons(c.x + c.w - 72, py, ph, t);
+    ctx.restore();
+    // a thin leader from the card to the watch
+    leader(pose.x, c.y + c.h + 6, pose.x, pose.y - 160 * pose.s * 0.75, ca, 0.6 * ca);
+  }
+}
+function cardFade(t) { return t >= T.tip ? 1 - E.p3io(prog(t, T.week, T.week + 0.6)) : 1; }
+// 44.75: the reason behind each band
+function icons(x, y, h, t) {
+  const bh = h / 4;
+  for (let b = 0; b < 4; b++) {
+    const k = E.p3out(prog(t, T.icons + b * 0.25, T.icons + b * 0.25 + 0.3)); if (k <= 0) continue;
+    const cy = y + (b + 0.5) * bh, cx = x;
+    ctx.save(); ctx.globalAlpha *= k; ctx.translate(cx, cy); ctx.scale(lerp(0.6, 1, k), lerp(0.6, 1, k));
+    ctx.beginPath(); ctx.roundRect(-34, -30, 68, 60, 14); ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fill(); ctx.strokeStyle = k < 1 ? C.acc : "rgba(255,255,255,0.95)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.beginPath();
+    if (b === 0) { for (let i = 0; i <= 10; i++) { const xx = -24 + i * 4.8, yy = (i % 2 ? -1 : 1) * (6 + 8 * ((i * 7) % 3) / 2); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } }
+    else { const sp = b === 3 ? 16 : b === 2 ? 11 : 0; let xx = -26; ctx.moveTo(-26, 8); const xs = b === 1 ? [-20, -15, -6, -2, 8, 11, 19] : []; if (sp) for (let p = -22; p < 26; p += sp) xs.push(p);
+      xs.forEach((p) => { ctx.lineTo(p - 3, 8); ctx.lineTo(p, -14); ctx.lineTo(p + 3, 8); }); ctx.lineTo(26, 8); }
+    ctx.stroke(); ctx.restore();
+  }
+}
+// 47.75: a week of nights
+function week(t) {
+  const k = E.p3out(prog(t, T.week, T.week + 0.6)); if (k <= 0) return;
+  const r = mulberry32(5), n = 7, cw = 118, gap = 12, x0 = (W - (n * cw + (n - 1) * gap)) / 2, y = 700;
+  for (let d = 0; d < n; d++) {
+    const kd = E.p3out(prog(t, T.week + d * 0.08, T.week + d * 0.08 + 0.4)); if (kd <= 0) continue;
+    const x = x0 + d * (cw + gap), shift = (r() - 0.5) * 0.12;
+    ctx.save(); ctx.globalAlpha *= kd; ctx.translate(0, 30 * (1 - kd));
+    glass(() => { ctx.beginPath(); ctx.roundRect(x, y, cw, 200, 20); }, { tint: 0.5, rim: 2 });
+    hypno(x + 10, y + 20, cw - 20, 160, 1, (i) => ({ b: watchStage(clamp(uC(i) + shift * (d === 6 ? 0 : 1), 0, 1)) }), { grid: false });
+    ctx.restore();
+  }
+  label(COPY.weeks, 540, 990, t, T.week + 0.4, T.end, { size: 44, align: "center" });
+}
+
+// ================================================================ scene B: the hospital — electrodes on the head; then down the arm to the watch
+// 草稿：头是占位画法，等用户的参考图（图片prompt.md ①）
+function drawHead(x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  // pillow
+  glass(() => { ctx.beginPath(); ctx.ellipse(40, 250, 420, 110, -0.03, 0, TAU); }, { tint: 0.62, rim: 2.4 });
+  // neck + shoulder
+  const sk = ctx.createLinearGradient(-200, -200, 200, 260); sk.addColorStop(0, "#F6E2CA"); sk.addColorStop(1, "#DDB48C");
+  ctx.beginPath(); ctx.moveTo(60, 120); ctx.bezierCurveTo(90, 210, 170, 250, 330, 250); ctx.lineTo(330, 330); ctx.lineTo(40, 330); ctx.bezierCurveTo(30, 260, 20, 200, -10, 150); ctx.closePath(); ctx.fillStyle = sk; ctx.fill();
+  // head (profile facing left, lying on the side)
+  ctx.beginPath();
+  ctx.moveTo(-150, -40); ctx.bezierCurveTo(-150, -170, -40, -240, 70, -230); ctx.bezierCurveTo(200, -220, 270, -120, 260, 0); ctx.bezierCurveTo(250, 110, 170, 170, 80, 170);
+  ctx.bezierCurveTo(20, 175, -40, 150, -70, 130); ctx.bezierCurveTo(-100, 115, -120, 100, -118, 80);           // jaw → chin
+  ctx.bezierCurveTo(-128, 70, -132, 60, -124, 52); ctx.bezierCurveTo(-134, 44, -136, 34, -128, 28);           // lips
+  ctx.bezierCurveTo(-140, 20, -170, 10, -176, -6); ctx.bezierCurveTo(-178, -18, -160, -26, -152, -30);          // nose
+  ctx.closePath(); ctx.fillStyle = sk; ctx.fill(); ctx.strokeStyle = "rgba(120,78,44,0.5)"; ctx.lineWidth = 2.2; ctx.stroke();
+  // hair
+  ctx.beginPath(); ctx.moveTo(-138, -88); ctx.bezierCurveTo(-110, -200, 10, -250, 110, -228); ctx.bezierCurveTo(230, -200, 290, -90, 262, 30); ctx.bezierCurveTo(250, 90, 210, 130, 170, 140);
+  ctx.bezierCurveTo(200, 60, 190, -40, 120, -100); ctx.bezierCurveTo(40, -150, -60, -130, -138, -88); ctx.closePath(); ctx.fillStyle = "#2B2522"; ctx.fill();
+  // ear, closed eye, brow
+  ctx.beginPath(); ctx.ellipse(70, 10, 26, 40, 0.15, 0, TAU); ctx.fillStyle = "#E6BD94"; ctx.fill(); ctx.strokeStyle = "rgba(120,78,44,0.5)"; ctx.stroke();
+  ctx.strokeStyle = "rgba(60,40,30,0.75)"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-105, -22); ctx.quadraticCurveTo(-88, -12, -70, -20); ctx.stroke();
+  ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-112, -52); ctx.quadraticCurveTo(-90, -62, -66, -56); ctx.stroke();
+  ctx.restore();
+}
+const ELEC = [[-120, -110], [-20, -205], [110, -200], [215, -110], [-88, -2], [-60, 120]];   // scalp ×4, next to the eye, chin (head frame)
+function electrodes(x, y, s, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ELEC.forEach((p, i) => {
+    const ki = E.p3out(prog(k, i * 0.1, i * 0.1 + 0.4)); if (ki <= 0) return;
+    ctx.save(); ctx.globalAlpha *= ki;
+    ctx.strokeStyle = "rgba(40,44,54,0.7)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.bezierCurveTo(p[0] + 60, p[1] - 80, 300, -260 + i * 30, 420, -200 + i * 26); ctx.stroke();
+    ctx.beginPath(); ctx.arc(p[0], p[1], 15, 0, TAU); ctx.fillStyle = "rgba(250,250,252,0.95)"; ctx.fill(); ctx.strokeStyle = "rgba(90,96,110,0.9)"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, TAU); ctx.fillStyle = "rgba(160,166,176,1)"; ctx.fill(); ctx.restore();
+  });
+  ctx.restore();
+}
+function eegPanel(t, x, y, w, h, a) {
+  if (a <= 0.01) return;
+  glass(() => { ctx.beginPath(); ctx.roundRect(x, y, w, h, 28); }, { tint: 0.5, rim: 2, a });
+  ctx.save(); ctx.globalAlpha *= a; ctx.beginPath(); ctx.rect(x + 20, y, w - 40, h); ctx.clip();
+  for (let row = 0; row < 3; row++) {
+    const cy = y + h * (0.25 + row * 0.25); ctx.beginPath();
+    for (let i = 0; i <= 160; i++) { const u = i / 160, tt = t * 1.4 - (1 - u) * 2.2 + row * 3.1; const v = 0.6 * Math.sin(tt * 9.3) + 0.35 * Math.sin(tt * 23.1 + row) + 0.25 * Math.sin(tt * 4.1) + 0.2 * Math.sin(tt * 41.7);
+      const px = x + 20 + u * (w - 40), py = cy + v * 22; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.strokeStyle = "rgba(20,20,20,0.72)"; ctx.lineWidth = 2.6; ctx.stroke();
+  }
+  ctx.restore();
+}
+// scene B world: the head up top, the arm hanging down the bed to the wrist; the camera pans down from the head to the watch
+const HEADW = [520, 880], ARMB = { x: 600, y: 2620, s: 0.95, rot: Math.PI / 2 };   // wrist (world) — the forearm points down
+function camB(t) {
+  const k = E.p3io(prog(t, T.pan, T.panEnd));
+  return { dy: lerp(0, ARMB.y - 960, k) };
+}
+function sceneHospital(t) {
+  const cam = camB(t), drift = 6 * Math.sin(0.8 * t);
+  ctx.save(); ctx.translate(drift, -cam.dy + 4 * Math.sin(0.6 * t));
+  // the arm: shoulder just below the head, forearm down the bed
+  blanketB();
+  drawArm({ ...ARMB }, 1, { screen: 0, chart: null });
+  duvet(t);
+  drawHead(HEADW[0], HEADW[1], 1);
+  electrodes(HEADW[0], HEADW[1], 1, prog(t, T.toHead + 0.1, T.eeg + 0.4));
+  ctx.restore();
+  const ea = win(t, T.eeg, T.pan + 0.6, 0.35, 0.5);
+  eegPanel(t, 120, 1180 - cam.dy, 840, 230, ea);
+  label(COPY.eegNote, 540, 1160 - cam.dy, t, T.eeg + 0.2, T.pan + 0.6, { size: 44, align: "center", a: ea > 0 ? 1 : 0 });
+  // the distance: an orange dashed line from the head to the watch
+  if (t >= T.pan - 0.1 && t < T.dive + 0.6) {
+    const hx = HEADW[0] - 20 + drift, hy = HEADW[1] - 80 - cam.dy, wx = ARMB.x + drift, wy = ARMB.y - cam.dy;
+    const k = E.p2io(prog(t, T.pan, T.panEnd + 0.1)), fo = 1 - prog(t, T.dive, T.dive + 0.5);
+    ctx.save(); ctx.globalAlpha = fo; ctx.setLineDash([18, 14]); ctx.lineDashOffset = -t * 40; ctx.strokeStyle = C.acc; ctx.lineWidth = 6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(lerp(hx, wx, k), lerp(hy, wy - 150, k)); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.globalAlpha = fo; ctx.fillStyle = C.acc; ctx.beginPath(); ctx.arc(hx, hy, 10, 0, TAU); ctx.fill(); ctx.restore();
+  }
+}
+function duvet(t) {   // the quilt pulled up to the shoulder: hides where the traced arm is cut
+  ctx.save(); const g = ctx.createLinearGradient(0, 1320, 0, 1760); g.addColorStop(0, "rgba(250,247,243,0.98)"); g.addColorStop(1, "rgba(233,226,217,0.98)");
+  ctx.beginPath(); ctx.moveTo(-60, 1420); ctx.bezierCurveTo(250, 1330, 650, 1450, 1140, 1360); ctx.lineTo(1140, 1700); ctx.bezierCurveTo(700, 1790, 300, 1660, -60, 1740); ctx.closePath();
+  ctx.shadowColor = "rgba(60,50,40,0.18)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16; ctx.fillStyle = g; ctx.fill(); ctx.shadowColor = "transparent";
+  ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-60, 1420); ctx.bezierCurveTo(250, 1330, 650, 1450, 1140, 1360); ctx.stroke();
+  ctx.filter = "blur(12px)"; ctx.strokeStyle = "rgba(170,150,130,0.25)"; ctx.lineWidth = 22; ctx.beginPath(); ctx.moveTo(100, 1560); ctx.bezierCurveTo(400, 1500 + 6 * Math.sin(0.5 * t), 700, 1610, 1100, 1530); ctx.stroke(); ctx.restore();
+}
+function blanketB() {   // the bed sheet under the arm (world coords)
+  ctx.save(); const g = ctx.createLinearGradient(0, 1100, 0, 3200); g.addColorStop(0, "rgba(246,242,236,0.9)"); g.addColorStop(1, "rgba(228,221,212,0.95)");
+  ctx.beginPath(); ctx.moveTo(-50, 1180); ctx.bezierCurveTo(300, 1120, 800, 1220, 1130, 1150); ctx.lineTo(1130, 3400); ctx.lineTo(-50, 3400); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+  ctx.filter = "blur(16px)"; ctx.strokeStyle = "rgba(170,150,130,0.22)"; ctx.lineWidth = 30; ctx.beginPath(); ctx.moveTo(180, 1400); ctx.bezierCurveTo(260, 1900, 120, 2400, 260, 3100); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(900, 1500); ctx.bezierCurveTo(820, 2000, 980, 2500, 860, 3100); ctx.stroke(); ctx.restore();
+}
+
+// ================================================================ scene C: inside the watch
+const WC = { x: 540, y: 900, s: 3.0 };    // the big watch (screen px per image px)
+function diveK(t) { return E.p3io(prog(t, T.dive, T.diveEnd)); }
+function strips(t) {    // the two live signals under the watch: 动作, 心跳 · 呼吸
+  const am = E.p3out(prog(t, T.chip + 0.2, T.chip + 0.6)), ah = E.p3out(prog(t, T.pulse - 0.2, T.pulse + 0.2)), fo = 1 - prog(t, T.night, T.night + 0.5);
+  const rows = [{ y: 1210, h: 100, a: am * fo, key: "m" }, { y: 1325, h: 115, a: ah * fo, key: "h" }];
+  for (const r of rows) {
+    if (r.a <= 0.01) continue;
+    glass(() => { ctx.beginPath(); ctx.roundRect(90, r.y, 900, r.h, 24); }, { tint: 0.5, rim: 2, a: r.a });
+    ctx.save(); ctx.globalAlpha *= r.a; ctx.font = `700 44px ${UI}`; ctx.fillStyle = "rgba(20,20,20,0.78)"; ctx.textBaseline = "middle"; ctx.fillText(r.key === "m" ? COPY.rowMotion : COPY.rowHeart, 116, r.y + r.h / 2);
+    const x0 = r.key === "m" ? 240 : 360, x1 = 960, cy = r.y + r.h / 2; ctx.beginPath();
+    for (let i = 0; i <= 180; i++) {
+      const u = i / 180, tt = t - (1 - u) * 2.4; let v;
+      if (r.key === "m") { const d = tt - T.flip; v = d > 0 && d < 0.6 ? Math.sin(d * 38) * Math.exp(-d * 5) * 1.6 : 0.03 * Math.sin(tt * 31); }
+      else { const ph = (tt * 1.15) % 1; v = 1.3 * Math.exp(-(((ph - 0.12) / 0.05) ** 2)) + 0.45 * Math.exp(-(((ph - 0.3) / 0.07) ** 2)) + 0.45 * Math.sin(TAU * tt / 3.9); }
+      const px = x0 + u * (x1 - x0), py = cy - v * (r.h * 0.22); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 3.2; ctx.lineJoin = "round"; ctx.stroke(); ctx.restore();
+  }
+}
+function watchStateC(t) {
+  const flip = t - T.flip, tilt = flip > 0 && flip < 0.9 ? Math.sin(flip / 0.9 * Math.PI) * 0.16 : 0;
+  const beat = (t * 1.15) % 1, ledOn = E.p3out(prog(t, T.led, T.led + 0.3)) * (0.75 + 0.25 * Math.exp(-(((beat - 0.12) / 0.08) ** 2)));
+  return { xray: E.p3out(prog(t, T.xray, T.xray + 0.8)), chip: win(t, T.chip, T.led, 0.3, 0.3), led: ledOn, massOff: flip > 0 && flip < 0.9 ? Math.sin(flip * 20) * Math.exp(-flip * 4) : 0, tilt };
+}
+function sceneWatch(t) {
+  const st = watchStateC(t), out = E.p3io(prog(t, T.night, T.night + 0.5));
+  const s = lerp(WC.s, 0.6, out), x = lerp(WC.x, 900, out) + 5 * Math.sin(0.7 * t), y = lerp(WC.y, 700, out) + 4 * Math.sin(0.9 * t + 1);
+  ctx.save(); ctx.globalAlpha *= 1 - out; ctx.translate(x, y); ctx.rotate(st.tilt); ctx.scale(s, s);
+  // a short strap stub above and below
+  strapStub(); drawWatch({ screen: 0, chart: null, ...st }); ctx.restore();
+  strips(t);
+  if (out > 0.01) return;
+  // 9.25 the chip; 11.0 the green lights
+  const sp = (lx, ly) => [x + lx * s, y + ly * s];
+  const chip = sp(CHIP[0] * INS, CHIP[1] * INS), led = sp(0, 30);
+  spotlight(chip[0], chip[1], 150, 150, st.chip * 0.8);
+  if (t >= T.chip && t < T.night) { const k = E.p3out(prog(t, T.chip, T.chip + 0.35)); leader(250, 690, chip[0] - 40, chip[1] - 30, k); label(COPY.accel, 110, 676, t, T.chip, T.night, { size: 44 }); }
+  if (t >= T.led && t < T.night) { const k = E.p3out(prog(t, T.led, T.led + 0.35)); leader(860, 1150, led[0] + 70, led[1] + 10, k); label(COPY.ledNote, 1000, 1180, t, T.led, T.night, { size: 44, align: "right" }); }
+  label(COPY.someOnly, 1000, 676, t, T.pulse + 0.3, T.night, { size: 44, weight: 400, align: "right" });
+}
+
+// ================================================================ scene D: one night on one card — 动作 / 心跳·呼吸 / 阶梯图
+const NC = { x: 50, y: 630, w: 980, h: 810 }, PX0 = 330, PX1 = 990;
+const ROWM = { y: 670, h: 150 }, ROWH = { y: 845, h: 175 }, HYP = { y: 1060, h: 350 };
+function playhead(t) {
+  if (t < 14.6) return 0;
+  if (t < T.play1) return 0.03 * prog(t, 14.6, T.play1);
+  if (t < T.play1End) return lerp(0.03, 0.083, E.p2io(prog(t, T.play1, T.play1End)));
+  if (t < T.play2) return 0.083;
+  return lerp(0.083, 1, E.p2io(prog(t, T.play2, T.play2End)));
+}
+const ux = (u) => PX0 + u * (PX1 - PX0);
+function stageD(t) {
+  return (i) => {
+    const u = uC(i), s = watchStage(u);
+    if (s === 0) return { b: 0, k: 1 };
+    if (t < T.deep) return { b: -1 };
+    if (s === 3) return { b: 3, k: spring(t - T.deep, 14, 0.6), from: -1 };
+    if (s === 2) return t < T.light ? { b: -1 } : { b: 2, k: spring(t - T.light, 14, 0.6), from: -1 };
+    return t < T.rem ? { b: -1 } : { b: 1, k: spring(t - T.rem, 14, 0.6), from: -1 };
+  };
+}
+function sigLine(arr, x0, x1, cy, amp, upTo, a = 1) {
+  ctx.save(); ctx.globalAlpha *= a; ctx.beginPath(); const n = Math.floor(PW * clamp(upTo));
+  for (let i = 0; i < n; i++) { const px = lerp(x0, x1, i / PW), py = cy - arr[i] * amp; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; ctx.stroke(); ctx.restore();
+}
+function rowTitle(str, y, h, a) { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha *= a; ctx.font = `700 44px ${UI}`; ctx.fillStyle = "rgba(20,20,20,0.78)"; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(str, PX0 - 24, y + h / 2); ctx.restore(); }
+function sceneNight(t) {
+  const inK = E.p3out(prog(t, T.night, T.night + 0.5)), dr = 4 * Math.sin(0.6 * t);
+  ctx.save(); ctx.translate(dr, 3 * Math.sin(0.8 * t)); const sc = lerp(1.06, 1, inK); ctx.translate(540, 1040); ctx.scale(sc, sc); ctx.translate(-540, -1040);
+  glass(() => { ctx.beginPath(); ctx.roundRect(NC.x, NC.y, NC.w, NC.h, 40); }, { tint: 0.5, rim: 2.4, a: inK });
+  ctx.globalAlpha = inK;
+  const up = playhead(t), am = E.p3out(prog(t, T.rowM, T.rowM + 0.4)), ah = E.p3out(prog(t, T.rowH, T.rowH + 0.4)), as = E.p3out(prog(t, T.rowS, T.rowS + 0.4));
+  // rows
+  rowTitle(COPY.rowMotion, ROWM.y, ROWM.h, am); rowTitle(COPY.rowHeart, ROWH.y, ROWH.h, ah);
+  ctx.save(); ctx.globalAlpha *= as; bandLabels(PX0 - 24, HYP.y, HYP.h, 1, { glow: null }); ctx.restore();
+  ctx.save(); ctx.strokeStyle = "rgba(60,70,100,0.14)"; ctx.lineWidth = 1.5; ctx.globalAlpha *= am; ctx.beginPath(); ctx.moveTo(PX0, ROWM.y + ROWM.h / 2); ctx.lineTo(PX1, ROWM.y + ROWM.h / 2); ctx.stroke(); ctx.restore();
+  sigLine(SIG.mo, PX0, PX1, ROWM.y + ROWM.h / 2, 62, up, am);
+  sigLine(SIG.he, PX0, PX1, ROWH.y + ROWH.h / 2, 46, up, ah);
+  ctx.save(); ctx.globalAlpha *= as; hypno(PX0, HYP.y, PX1 - PX0, HYP.h, up, stageD(t)); ctx.restore();
+  // the epoch under judgement: one slot at a time
+  if (up > 0 && up < 1 && t < T.q3) { const i = Math.min(NE - 1, Math.floor(up * NE)), x = PX0 + i * (PX1 - PX0) / NE;
+    ctx.save(); ctx.fillStyle = "rgba(255,74,28,0.12)"; ctx.fillRect(x, ROWM.y, (PX1 - PX0) / NE, HYP.y + HYP.h - ROWM.y); ctx.strokeStyle = C.acc; ctx.lineWidth = 2.5; ctx.strokeRect(x, ROWM.y, (PX1 - PX0) / NE, HYP.y + HYP.h - ROWM.y); ctx.restore(); }
+  label(COPY.bit, 540, ROWM.y - 2, t, T.rowS + 0.2, T.a5, { size: 44, weight: 400, align: "center" });
+  // 15.5 moving → awake: a small arrow from the jagged motion to the 清醒 band
+  if (t >= T.play1 && t < T.a6 + 0.4) { const k = E.p3out(prog(t, T.play1End - 0.3, T.play1End + 0.2)), fo = 1 - prog(t, T.a6, T.a6 + 0.4); arrowS(ux(0.04), ROWM.y + ROWM.h - 10, ux(0.04), HYP.y + 10, k, fo); }
+  // 17.75 still → asleep: the three lower bands light up together
+  const fa = win(t, T.fall, T.q3 + 0.3, 0.3, 0.4);
+  if (fa > 0.01) { ctx.save(); ctx.globalAlpha *= 0.5 * fa; ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.beginPath(); ctx.roundRect(PX0 - 6, HYP.y + HYP.h / 4, PX1 - PX0 + 12, HYP.h * 0.75, 12); ctx.fill(); ctx.restore();
+    label(COPY.asleep, ux(0.5), HYP.y + HYP.h * 0.62, t, T.fall, T.q3 + 0.3, { size: 48, align: "center", col: C.ink }); }
+  // 20.0 the two still stretches, boxed
+  const bx = win(t, T.boxes, T.a7 + 0.2, 0.4, 0.3);
+  for (const seg of [SEG.deep, SEG.rem]) { const x = ux(seg[0]) - 4, w = ux(seg[1]) - ux(seg[0]) + 8; obox(x, ROWM.y + 8, w, ROWH.y + ROWH.h - ROWM.y - 8, E.p3out(prog(t, T.boxes, T.boxes + 0.4)), bx); }
+  // 22.25 / 26.75 spotlight one stretch: the rest of the card dims
+  const dD = win(t, T.spotDeep, T.q4, 0.35, 0.35), dR = win(t, T.spotRem, T.still, 0.35, 0.3);
+  for (const [seg, d] of [[SEG.deep, dD], [SEG.rem, dR]]) {
+    if (d <= 0.01) continue; const x = ux(seg[0]) - 6, w = ux(seg[1]) - ux(seg[0]) + 12;
+    ctx.save(); ctx.globalAlpha *= 0.62 * d; ctx.beginPath(); ctx.rect(NC.x + 4, ROWM.y - 10, NC.w - 8, HYP.y + HYP.h - ROWM.y + 20); ctx.rect(x + w, ROWM.y - 10, -w, HYP.y + HYP.h - ROWM.y + 20); ctx.fillStyle = "rgba(236,238,241,1)"; ctx.fill("evenodd"); ctx.restore();
+    obox(x, ROWM.y - 6, w, HYP.y + HYP.h - ROWM.y + 12, 1, d);
+  }
+  for (const [seg, d, cx] of [[SEG.deep, dD, 830], [SEG.rem, dR, 420]]) if (d > 0.01) magnifier(seg, d, cx, 880, t);
+  label(COPY.restLight, PX1, HYP.y + HYP.h * 0.5 + 8, t, T.light + 0.2, T.q4, { size: 44, align: "right" });
+  ctx.restore();
+}
+
+function magnifier(seg, a, cx, cy, t) {
+  const r = 160, k = E.p3out(clamp(a)), sx = (ux(seg[0]) + ux(seg[1])) / 2, sy = ROWH.y + ROWH.h / 2;
+  ctx.save(); ctx.globalAlpha *= k;
+  ctx.strokeStyle = "rgba(20,20,20,0.5)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(cx + (sx < cx ? -r : r) * 0.92, cy + 40); ctx.stroke();
+  ctx.translate(cx, cy); ctx.scale(lerp(0.7, 1, k), lerp(0.7, 1, k));
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = "rgba(250,251,252,0.97)"; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = C.ink; ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r - 6, 0, TAU); ctx.clip();
+  const i0 = Math.floor(seg[0] * PW), i1 = Math.floor(seg[1] * PW), n = i1 - i0, drift = (t * 6) % 1;
+  ctx.beginPath(); for (let j = 0; j < n; j++) { const px = -r + 10 + (j / n) * (2 * r - 20), py = 10 - SIG.he[i0 + j] * 62; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.beginPath(); for (let j = 0; j < n; j++) { const px = -r + 10 + (j / n) * (2 * r - 20), py = 95 - SIG.br[i0 + j] * 40; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.strokeStyle = "rgba(20,20,20,0.45)"; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.restore();
+  ctx.restore();
+}
+
+// ================================================================ scene E: the wrist lying still; the heart and breath next to it, quick and uneven
+function sceneStill(t) {
+  blanket(t);
+  const pose = { x: 430 + 4 * Math.sin(0.5 * t), y: 1330 + 1.2 * Math.sin(TAU * t / 3.3), s: 1.12, rot: 0.1 };
+  shadow(pose.x + 40, pose.y + 90, 520, 70, 0.18);
+  drawArm(pose, 1, { screen: 0, chart: null });
+  const x = 150, y = 680, w = 860, h = 300; glass(() => { ctx.beginPath(); ctx.roundRect(x, y, w, h, 32); }, { tint: 0.5, rim: 2 });
+  ctx.save(); ctx.font = `700 44px ${UI}`; ctx.fillStyle = "rgba(20,20,20,0.78)"; ctx.textBaseline = "middle"; ctx.fillText(COPY.rowHeart, x + 28, y + 50);
+  ctx.beginPath(); ctx.rect(x + 20, y, w - 40, h); ctx.clip(); ctx.beginPath();
+  const r = mulberry32(77), beats = []; let bt = -4; while (bt < 40) { beats.push(bt); bt += 0.22 + 0.42 * r(); }
+  for (let i = 0; i <= 220; i++) { const u = i / 220, tt = t - (1 - u) * 3; let v = 0; for (const b of beats) { const d = tt - b; if (d > -0.1 && d < 0.1) v += Math.exp(-((d / 0.035) ** 2)); }
+    v += 0.55 * Math.sin(TAU * tt / 1.3 + Math.sin(tt * 1.7) * 2.4) * (0.6 + 0.4 * Math.sin(tt * 1.9));
+    const px = x + 30 + u * (w - 60), py = y + h * 0.6 - v * 70; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 3.2; ctx.lineJoin = "round"; ctx.stroke(); ctx.restore();
+  leader(pose.x + 20, y + h + 8, pose.x + 20, pose.y - 150, 1, 0.5);
+}
+
+// ================================================================ scene D2: the hospital's chart above the watch's
+const HC = { y: 700, h: 300 }, WCH = { y: 1090, h: 300 };
+function sceneCompare(t) {
+  const dr = 4 * Math.sin(0.6 * t);
+  ctx.save(); ctx.translate(dr, 3 * Math.sin(0.8 * t));
+  glass(() => { ctx.beginPath(); ctx.roundRect(NC.x, NC.y, NC.w, NC.h, 40); }, { tint: 0.5, rim: 2.4 });
+  const hu = E.p2io(prog(t, T.hosp + 0.3, T.hosp + 1.4));
+  // chart titles
+  label(COPY.hospital, NC.x + 40, HC.y - 18, t, T.hosp, T.end, { size: 44, col: C.ink, plate: false });
+  label(COPY.watch, NC.x + 40, WCH.y - 18, t, T.hosp, T.end, { size: 44, col: C.ink, plate: false });
+  label(COPY.demo, NC.x + NC.w - 30, HC.y - 18, t, T.hosp + 0.4, T.end, { size: 44, weight: 400, align: "right", plate: false });
+  bandLabels(PX0 - 24, HC.y, HC.h, 1); bandLabels(PX0 - 24, WCH.y, WCH.h, 1);
+  hypno(PX0, HC.y, PX1 - PX0, HC.h, hu, finalHosp);
+  hypno(PX0, WCH.y, PX1 - PX0, WCH.h, 1, finalWatch);
+  // 35.75 they agree on asleep / awake
+  const ag = win(t, T.agree, T.miss, 0.3, 0.3);
+  if (ag > 0.01) { for (const u of [0.95]) { ctx.save(); ctx.globalAlpha *= ag; ctx.strokeStyle = C.acc; ctx.lineWidth = 5; ctx.setLineDash([12, 10]); ctx.beginPath(); ctx.moveTo(ux(u), HC.y - 6); ctx.lineTo(ux(u), WCH.y + WCH.h + 6); ctx.stroke(); ctx.restore(); }
+    ctx.save(); ctx.globalAlpha *= 0.35 * ag; ctx.fillStyle = "rgba(255,255,255,1)"; ctx.fillRect(ux(0.15), HC.y + HC.h / 4, ux(0.95) - ux(0.15), HC.h * 0.75); ctx.fillRect(ux(0.15), WCH.y + WCH.h / 4, ux(0.95) - ux(0.15), WCH.h * 0.75); ctx.restore(); }
+  // 38.0 deep / REM in the hospital's chart, light in the watch's
+  const ms = win(t, T.miss, T.phone, 0.4, 0.3);
+  for (const seg of [SEG.miss1, SEG.miss2]) { const x = ux(seg[0]) - 5, w = ux(seg[1]) - ux(seg[0]) + 10; obox(x, HC.y - 4, w, WCH.y + WCH.h - HC.y + 8, E.p3out(prog(t, T.miss, T.miss + 0.45)), ms); }
+  // 40.25 lying still with the phone: awake in the hospital's chart, asleep in the watch's
+  const ph = win(t, T.phone, T.back, 0.3, 0.3);
+  if (ph > 0.01) {
+    const seg = SEG.phone, x = ux(seg[0]) - 5, w = ux(seg[1]) - ux(seg[0]) + 10;
+    obox(x, HC.y - 4, w, WCH.y + WCH.h - HC.y + 8, E.p3out(prog(t, T.phoneAns, T.phoneAns + 0.4)), ph);
+    label(COPY.awake, x + w + 12, HC.y + HC.h / 8 + 18, t, T.phoneAns, T.back, { size: 44, col: C.ink });
+    label(COPY.asleep, x + w + 12, WCH.y + WCH.h * 0.625 + 18, t, T.phoneAns + 0.2, T.back, { size: 48, col: C.acc });
+  }
+  ctx.restore();
+  if (ph > 0.01) phoneInset(t, ph);
+}
+// 草稿：举手机的手是占位画法，等用户的参考图（图片prompt.md ③）
+function phoneInset(t, a) {
+  const k = E.p3out(prog(t, T.phone, T.phone + 0.4)), x = 790, y = 820 + 30 * (1 - k);
+  ctx.save(); ctx.globalAlpha *= a;
+  glass(() => { ctx.beginPath(); ctx.roundRect(x - 210, y - 200, 420, 420, 40); }, { tint: 0.62, rim: 2.4 });
+  ctx.beginPath(); ctx.roundRect(x - 210, y - 200, 420, 420, 40); ctx.clip();
+  drawArm({ x: x + 10, y: y + 230, s: 0.42, rot: -Math.PI / 2 + 0.08 }, 1, { screen: 0, chart: null });
+  // the phone, held up, screen glowing
+  ctx.save(); ctx.translate(x - 4, y - 30); ctx.rotate(-0.06);
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 220); glow.addColorStop(0, "rgba(200,220,255,0.55)"); glow.addColorStop(1, "rgba(200,220,255,0)"); ctx.fillStyle = glow; ctx.fillRect(-220, -220, 440, 440);
+  glass(() => { ctx.beginPath(); ctx.roundRect(-78, -150, 156, 300, 26); }, { tint: 0.4, rim: 2.4 });
+  ctx.beginPath(); ctx.roundRect(-68, -140, 136, 280, 20); ctx.fillStyle = "rgba(236,242,255,0.95)"; ctx.fill();
+  const sc = (t * 60) % 60; ctx.fillStyle = "rgba(120,140,190,0.45)"; for (let i = 0; i < 6; i++) { const yy = -120 + i * 60 - sc; if (yy > -140 && yy < 110) { ctx.beginPath(); ctx.roundRect(-56, yy, 112, 40, 8); ctx.fill(); } }
+  ctx.restore(); ctx.restore();
+}
+
+// ================================================================ transitions + the frame
+function iris(t, tIn, drawA, drawB, cx = 540, cy = 1040) {
+  const k = E.p3io(prog(t, tIn, tIn + 0.5));
+  if (k <= 0) { drawA(); return; } if (k >= 1) { drawB(); return; }
+  drawA(); ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 1300 * k, 0, TAU); ctx.clip(); ctx.drawImage(BG, 0, 0); drawB(); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 1300 * k, 0, TAU); ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
+}
+function slideTo(t, t0, drawA, drawB) {    // 2.75: the camera swings from the wrist to the head
+  const k = E.p3io(prog(t, t0, t0 + 0.45)); if (k <= 0) { drawA(); return; } if (k >= 1) { drawB(); return; }
+  ctx.save(); ctx.translate(0, 1300 * k); drawA(); ctx.restore(); ctx.save(); ctx.translate(0, -1300 * (1 - k)); drawB(); ctx.restore();
+}
+// 7.0: the dive — the wrist's watch grows into the big x-ray watch
+function sceneDive(t) {
+  const k = diveK(t);
+  if (k <= 0) { sceneHospital(t); return; }
+  const cam = camB(t), from = { x: ARMB.x + 6 * Math.sin(0.8 * t), y: ARMB.y - cam.dy, s: ARMB.s, rot: ARMB.rot };
+  ctx.save(); ctx.globalAlpha = 1 - E.p2io(prog(t, T.dive, T.dive + 0.8));
+  const z = lerp(1, WC.s / ARMB.s, k); ctx.translate(lerp(from.x, WC.x, k), lerp(from.y, WC.y, k)); ctx.scale(z, z); ctx.translate(-from.x, -from.y); sceneHospital(t); ctx.restore();
+  const st = watchStateC(t), s = lerp(ARMB.s, WC.s, k), rot = lerp(ARMB.rot, 0, E.p3io(prog(t, T.dive + 0.2, T.diveEnd)));
+  ctx.save(); ctx.translate(lerp(from.x, WC.x, k), lerp(from.y, WC.y, k)); ctx.rotate(rot); ctx.scale(s, s);
+  strapStub(k);
+  drawWatch({ screen: 0, chart: null, ...st }); ctx.restore();
+}
+function frame(t) {
+  TNOW = t;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = "none"; ctx.drawImage(BG, 0, 0);
+  {   // a soft light drifting across the backdrop
+    const lx = 540 + 360 * Math.cos(0.85 * t + 0.8), ly = 1050 + 450 * Math.sin(0.63 * t), g = ctx.createRadialGradient(lx, ly, 0, lx, ly, 640);
+    g.addColorStop(0, "rgba(255,255,255,0.5)"); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const mx = 540 - 400 * Math.cos(0.6 * t), my = 900 + 400 * Math.cos(0.77 * t + 2), g2 = ctx.createRadialGradient(mx, my, 0, mx, my, 560);
+    g2.addColorStop(0, "rgba(255,170,130,0.13)"); g2.addColorStop(1, "rgba(255,170,130,0)"); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+  }
+  if (t >= T.end) { endCard(t); return; }
+  if (t < T.toHead + 0.5) slideTo(t, T.toHead, () => sceneMorning(t, T.lift, T.liftEnd, -0.5), () => sceneHospital(t));
+  else if (t < T.diveEnd) sceneDive(t);
+  else if (t < T.night + 0.5) { sceneNight(t); sceneWatch(t); }
+  else if (t < T.still) sceneNight(t);
+  else if (t < T.still + 0.5) iris(t, T.still, () => sceneNight(t), () => sceneStill(t), 430, 1330);
+  else if (t < T.hosp) sceneStill(t);
+  else if (t < T.hosp + 0.5) iris(t, T.hosp, () => sceneStill(t), () => sceneCompare(t));
+  else if (t < T.back) sceneCompare(t);
+  else if (t < T.back + 0.5) iris(t, T.back, () => sceneCompare(t), () => sceneMorning(t, T.lift2, T.lift2End, T.lift2End - 0.4), 440, 1185);
+  else { sceneMorning(t, T.lift2, T.lift2End, T.lift2End - 0.4); week(t); }
+  drawSubs(t);
+}
+
+// ================================================================ end card
+const BADGE = [200, 600], BSC = 0.34;
+function endCard(t) {
+  const k = E.p3io(prog(t, T.end, T.endMorph + 0.3));
+  ctx.save(); const sc = lerp(0.95, BSC, k), cx = lerp(540, BADGE[0], k), cy = lerp(1000, BADGE[1], k);
+  ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.strokeStyle = C.ink; ctx.lineWidth = 6 / sc * 0.4 + 6; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.roundRect(-110, -330, 220, 660, 40); ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fill(); ctx.stroke();          // strap
+  ctx.beginPath(); ctx.roundRect(-190, -220, 380, 440, 100); ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fill(); ctx.stroke();        // case
+  ctx.beginPath(); ctx.roundRect(190, -50, 30, 90, 12); ctx.stroke();                                                                       // crown
+  ctx.restore();
+  typeLines(COPY.end, t, T.title1, [905, 1045, 1185], 124);
+  slamLine(COPY.epNum, t, T.ep, 400, 520, 150);
+  if (t >= T.ep + 0.25) { const a = clamp((t - T.ep - 0.25) / 0.2); ctx.save(); ctx.globalAlpha = a; ctx.filter = `blur(${(8 * (1 - a)).toFixed(1)}px)`; ctx.font = `112px ${DISPLAY}`; ctx.fillStyle = C.ink; ctx.fillText(COPY.epName, 404, 668); ctx.restore(); }
+  if (t >= T.sting) { const s2 = spring(t - T.sting, 16, 0.5); ctx.save(); ctx.translate(BADGE[0], BADGE[1]); ctx.scale(s2 * 0.7, s2 * 0.7); ctx.font = `150px ${DISPLAY}`; ctx.fillStyle = C.acc; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", 4, 4); ctx.restore(); }
+}
+function typeLines(L, t, t0, ys, size) {
+  const font = `${size}px ${DISPLAY}`; let n = 0;
+  L.forEach((str, i) => { const chars = parse(str); let x = 96; chars.forEach((c) => { const ct = t0 + n * 0.045 + i * 0.3; n++; if (t >= ct) { ctx.font = font; ctx.fillStyle = c.a ? C.acc : C.ink; ctx.fillText(c.ch, x, ys[i]); } x += mw(font, c.ch); }); });
+}
+function slamLine(str, t, t0, x, y, size) { if (t < t0) return; const sc = slamScale(t - t0); ctx.save(); ctx.translate(x, y - size * 0.35); ctx.scale(sc, sc); ctx.font = `${size}px ${DISPLAY}`; ctx.fillStyle = C.ink; ctx.fillText(str, 0, size * 0.35); ctx.restore(); }
+
+window.seek = function seek(t) { frame(Math.max(0, Math.min(DUR - 1e-6, t))); };
+Promise.all([document.fonts.load(`104px ${DISPLAY}`), document.fonts.load(`700 44px ${UI}`), document.fonts.load(`400 44px ${UI}`)]).then(() => { buildBG(); window.seek(0); window.ready = true; });
+</script>
+</body>
+</html>
