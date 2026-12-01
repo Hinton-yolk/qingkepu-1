@@ -192,9 +192,9 @@ THEMES.atlas = {
     g.save(); g.shadowColor = "rgba(80,50,20,0.25)"; g.shadowBlur = 18; g.shadowOffsetY = 8; g.fillStyle = "#F7F0DF"; g.fillRect(K.x, K.y, K.w, K.h); g.restore();
     g.strokeStyle = BRICK; g.lineWidth = 2; g.beginPath(); g.moveTo(K.x, K.y + 92); g.lineTo(K.x + K.w, K.y + 92); g.stroke();
     g.strokeStyle = "rgba(70,100,160,0.35)"; g.lineWidth = 1.2; for (let y = K.y + 150; y < K.y + K.h - 10; y += 56) { g.beginPath(); g.moveTo(K.x + 20, y); g.lineTo(K.x + K.w - 20, y); g.stroke(); }
-    text(g, "No. 0417　问 · 答", K.x + 36, K.y + 66, 34, SEPIA, { font: SERIF, align: "left", weight: 700 });
+    text(g, "AI 问答 · No. 0417", K.x + 36, K.y + 66, 34, SEPIA, { font: SERIF, align: "left", weight: 700 });
     text(g, "写一句春天的诗", 940, K.y + 66, 38, "#5A4636", { font: SERIF, align: "right", weight: 400 });
-    g.strokeStyle = SEPIA; g.lineWidth = 2; g.beginPath(); g.arc(150, 1000, 30, 0, 7); g.stroke(); text(g, "答", 150, 1013, 34, BRICK, { font: SERIF });
+    g.strokeStyle = SEPIA; g.lineWidth = 2; g.beginPath(); g.arc(150, 1000, 30, 0, 7); g.stroke(); text(g, "AI", 150, 1011, 28, BRICK, { font: SERIF, weight: 900 });
     return { user: null, reply: SEPIA, font: SERIF, noUser: true };
   },
   post(g, t) { grain(g, t, 0.09, "multiply"); },
