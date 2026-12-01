@@ -485,7 +485,7 @@ cue('n_wait', '只给一个人算时：算的时间 ≈ 搬的 1/300', 'note', 1
 cue('n_hbm', '高带宽内存 HBM：几层内存芯片叠起来，贴着计算芯片', 'note', 1180);
 cue('n_batch', '业内叫「批处理」', 'note', 1180);
 cue('n_bf16', 'BF16：每个数 2 字节；不含只查表的嵌入层', 'note', 1180);
-cue('n_xray', '透视示意 · 厚度示意 · 金色 = 数据（电信号）', 'note', 262, 'font-size:30px;text-align:right;padding-right:140px');
+cue('n_xray', '<span style="background:rgba(12,14,44,.72);padding:3px 14px;border-radius:10px">透视示意 · 厚度示意 · 金色 = 数据（电信号）</span>', 'note', 1482, 'font-size:28px;padding:0 140px 0 60px');
 const tagHBM = document.createElement('div'); tagHBM.className = 'tag'; tagHBM.innerHTML = '内存 HBM<br><span style="font-size:30px;font-weight:400">模型的数存在这里</span>'; ov.appendChild(tagHBM);
 const tagDIE = document.createElement('div'); tagDIE.className = 'tag cool'; tagDIE.innerHTML = '计算芯片<br><span style="font-size:30px;font-weight:400">在这里乘、加</span><div style="position:absolute;left:50%;bottom:-50px;margin-left:-16px;border:16px solid transparent;border-top:34px solid rgba(170,185,255,.95)"></div>'; ov.appendChild(tagDIE);
 const tagWAIT = document.createElement('div'); tagWAIT.className = 'tag'; tagWAIT.style.borderColor = 'rgba(255,111,85,.9)'; tagWAIT.innerHTML = '计算单元：大多空着'; ov.appendChild(tagWAIT);
@@ -551,7 +551,6 @@ function setTime(t) {
   else if (t < T.batch) shotWait(t);
   else if (t < T.end) shotBatch(t);
   else shotEnd(t);
-  cueEls.get('n_xray').style.top = (t > 16.0 && t < 21.4 ? 470 : t > 30.8 && t < 46.4 ? 640 : t >= 46.4 && t < 54.8 ? 1120 : 262) + 'px';
   flashEl.style.opacity = flashAmp(t);
   composer.render();
 }
@@ -650,8 +649,8 @@ function shotChip(t) {
 // ---- 镜头 4：一层层 → 候选打分 → 按分数抽
 function shotScore(t) {
   const lt = t - T.score;
-  const A = { p: v3(330 - 4, 12, 54), l: v3(330, 3.0, 0), f: 40 };
-  const B = { p: v3(330 + 3, 14, 48), l: v3(330, 3.0, 0), f: 40 };
+  const A = { p: v3(330 - 4, 13, 64), l: v3(330, 5.6, 0), f: 40 };
+  const B = { p: v3(330 + 3, 15, 57), l: v3(330, 5.6, 0), f: 40 };
   camPath(ease(ramp(lt, 0, 5.4)), A, B);
   const grow = easeOut(ramp(lt, .5, 2.4));
   // 抽选：高亮在几根柱子间跳，越跳越慢，停在「散」
@@ -678,9 +677,9 @@ function shotScore(t) {
   }
   TAIL.instanceMatrix.needsUpdate = true;
   const win = smooth(ramp(lt, 4.9, 5.4));
-  if (win > 0) { const L = BARS[0].lab; L.position.y += win * 5; L.scale.setScalar(1.25 + win * .5); }
+  if (win > 0) { const L = BARS[0].lab; L.position.y += win * 2; L.scale.setScalar(1.25 + win * .3); }
   pickRing.visible = sel >= 0;
-  if (sel >= 0) { const pop = 1 + .35 * Math.exp(-(lt - lastHop) / .06); pickRing.position.copy(BARS[sel].lab.position); pickRing.position.z += .3; pickRing.lookAt(camera.position); pickRing.scale.setScalar(pop * (won ? .95 : .8) * BARS[sel].lab.scale.x); }
+  if (sel >= 0) { const pop = 1 + .35 * Math.exp(-(lt - lastHop) / .06); pickRing.position.copy(BARS[sel].lab.position); pickRing.position.z += .3; pickRing.lookAt(camera.position); pickRing.scale.setScalar(pop * .78 * Math.min(1.3, BARS[sel].lab.scale.x)); }
   focusOn(v3(330, 10, 0), .0010, .012);
   showCue('n_scr', ramp(lt, .8, 1.2));
 }
