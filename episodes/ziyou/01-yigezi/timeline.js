@@ -26,7 +26,7 @@
   // multiply ticks during the row close-up: input particle passes dot k at
   const ROWN = 14;
   const ROWHITS = Array.from({ length: ROWN }, (_, k) => T.row + 0.35 + k * 0.08);
-  const CHIPPULSE = Array.from({ length: 12 }, (_, i) => T.tilt + i * 0.25).filter((t) => t < T.chipEnd - 0.01);
+  const CHIPPULSE = Array.from({ length: 12 }, (_, i) => T.chip + 1.0 + i * 0.5).filter((t) => t < T.chipEnd - 0.01);   // one sticker slap per beat
   const TL = { BPM, BEAT, FPS, DUR, W, H, T, REPLY, AN, TYPES, STREAM, ROWN, ROWHITS, CHIPPULSE };
   if (typeof module !== "undefined") module.exports = TL; else root.TL = TL;
 })(this);

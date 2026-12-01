@@ -1,6 +1,7 @@
 // music/score.mjs — score + sound effects, synthesized from scratch and locked to ../timeline.js.
 //   node music/score.mjs  ->  music/score.wav (48 kHz stereo 16-bit, peak-normalised; loudness set by tools/master.sh)
-// 自由短片 01「一个字」, D major, 120 BPM.
+// 自由短片 01「一个字」, D major, 120 BPM. Palette (style #47+#90+#120, paper on a desk): reed pad, kalimba, celesta,
+// felt kick, paper ticks; foley = typewriter keys, page swishes, sticker slaps, a stamp on the landing.
 //   A 0–2.5   typing: a soft Dmaj9 pad, one pentatonic pluck per typed character, a quiet "thinking" bell pattern
 //   B 2.5–5   whoosh into the cursor, a sub boom on entering (3.05), Bm9 → Gmaj7; glass pings descend through the layers
 //   C 5–8.72  the row: one rising pluck per multiply; then the wave: Em9 → A7sus, 16th arpeggios, kick + bass build,
@@ -33,44 +34,50 @@ function svf() { let lp = 0, bp = 0; return (x, fc, q = 0.7) => { const f = Math
 const saw = (ph) => 2 * (ph - Math.floor(ph)) - 1;
 const env = (tt, a, d, s, len, r) => (tt < a ? tt / a : tt < a + d ? 1 - (1 - s) * ((tt - a) / d) : tt < len ? s : s * Math.max(0, 1 - (tt - len) / r));
 
-// ------------------------------------------------------------------ instruments
-function pad(t0, len, notes, { gain = 0.08, cutoff = 1400, att = 0.6, rel = 0.8 } = {}) {
-  notes.forEach((m, j) => {
-    for (const det of [-0.08, 0.08]) {
-      const f = mtof(m + det), f1 = svf(); let ph = rnd();
-      put(MUS, t0, len + rel, (tt) => { ph += f / SR; return f1(saw(ph), cutoff * (0.8 + 0.2 * Math.sin(tt * 1.3 + j))).lp * env(tt, att, 0.2, 1, len, rel); }, { gain, pan: det > 0 ? 0.35 : -0.35, rev: 0.35 });
-    }
-  });
+// ------------------------------------------------------------------ instruments (paper-and-celesta palette)
+function pad(t0, len, notes, { gain = 0.08, att = 0.6, rel = 0.8 } = {}) {      // a soft reed / harmonium
+  notes.forEach((m, j) => { const f = mtof(m), ph = rnd() * TAU;
+    put(MUS, t0, len + rel, (tt) => { const v = 1 + 0.004 * Math.sin(TAU * 5 * tt + j); return (Math.sin(TAU * f * v * tt + ph) + 0.35 * Math.sin(2 * TAU * f * v * tt) + 0.12 * Math.sin(3 * TAU * f * tt)) * env(tt, att, 0.2, 1, len, rel); }, { gain: gain * 0.7, pan: ((j % 2) - 0.5) * 0.5, rev: 0.35 }); });
 }
-function pluck(t0, m, { gain = 0.22, pan = 0, dec = 5, rev = 0.3, bright = 4000 } = {}) {
-  const f = mtof(m), f1 = svf(); let ph = 0;
-  put(MUS, t0, 1.2, (tt) => { ph += f / SR; const e = Math.exp(-tt * dec) * Math.min(1, tt / 0.003); return f1(saw(ph) * 0.6 + Math.sin(TAU * f * tt) * 0.6, 300 + bright * Math.exp(-tt * 8)).lp * e; }, { gain, pan, rev });
-}
-function bell(t0, m, { gain = 0.16, pan = 0, dec = 2.2, rev = 0.45 } = {}) {
+function pluck(t0, m, { gain = 0.22, pan = 0, dec = 5, rev = 0.3 } = {}) {      // kalimba: a tine with an inharmonic overtone
   const f = mtof(m);
-  put(MUS, t0, 3, (tt) => Math.sin(TAU * f * tt + 1.4 * Math.exp(-tt * 4) * Math.sin(TAU * f * 3.5 * tt)) * Math.exp(-tt * dec) * Math.min(1, tt / 0.002), { gain, pan, rev });
+  put(MUS, t0, 1.4, (tt) => (Math.sin(TAU * f * tt) * Math.exp(-tt * dec * 0.8) + 0.28 * Math.sin(TAU * f * 5.4 * tt) * Math.exp(-tt * 30) + 0.1 * (rnd() * 2 - 1) * Math.exp(-tt * 300)) * Math.min(1, tt / 0.002), { gain, pan, rev });
 }
-function stab(t0, notes, { gain = 0.07, len = 0.16, cutoff = 2600 } = {}) {
-  notes.forEach((m, j) => { const f = mtof(m), f1 = svf(); let ph = rnd(); put(MUS, t0, len + 0.15, (tt) => { ph += f / SR; return f1(saw(ph), cutoff * Math.exp(-tt * 6) + 300).lp * env(tt, 0.004, 0.05, 0.6, len, 0.12); }, { gain, pan: (j / (notes.length - 1) - 0.5) * 0.7, rev: 0.25 }); });
+function bell(t0, m, { gain = 0.16, pan = 0, dec = 2.2, rev = 0.45 } = {}) {    // celesta
+  const f = mtof(m);
+  put(MUS, t0, 3, (tt) => (Math.sin(TAU * f * tt) + 0.4 * Math.sin(2 * TAU * f * tt) * Math.exp(-tt * 4) + 0.15 * Math.sin(3 * TAU * f * tt) * Math.exp(-tt * 7)) * Math.exp(-tt * dec) * Math.min(1, tt / 0.002), { gain, pan, rev });
 }
-function bass(t0, m, len = 0.22, gain = 0.3) { const f = mtof(m), f1 = svf(); let ph = 0; put(MUS, t0, len + 0.05, (tt) => { ph += f / SR; return (Math.sin(TAU * f * tt) * 0.8 + f1(saw(ph), 500).lp * 0.4) * env(tt, 0.004, 0.1, 0.7, len, 0.05); }, { gain }); }
-function kick(t0, v = 1) {
-  put(DRUM, t0, 0.45, (tt) => v * Math.sin(TAU * (48 * tt + (110 * (1 - Math.exp(-tt * 32))) / 32)) * Math.exp(-tt * 7.5) * Math.min(1, tt / 0.002), { gain: 0.9 });
-  const i0 = Math.floor(t0 * SR); for (let i = 0; i < SR * 0.3 && i0 + i < N; i++) duck[i0 + i] = Math.min(duck[i0 + i], 1 - 0.55 * v * Math.exp((-i / SR) * 10));
+function stab(t0, notes, { gain = 0.07, len = 0.16 } = {}) { notes.forEach((m, j) => bell(t0, m, { gain: gain * 1.3, dec: 3.5 / Math.max(0.1, len * 4), pan: (j / Math.max(1, notes.length - 1) - 0.5) * 0.7, rev: 0.3 })); }
+function bass(t0, m, len = 0.22, gain = 0.3) { const f = mtof(m); put(MUS, t0, len + 0.1, (tt) => (Math.sin(TAU * f * tt) + 0.3 * Math.sin(2 * TAU * f * tt) * Math.exp(-tt * 9)) * env(tt, 0.003, 0.12, 0.5, len, 0.08), { gain: gain * 1.1 }); }
+function kick(t0, v = 1) {                                                      // a felt kick
+  put(DRUM, t0, 0.3, (tt) => v * Math.sin(TAU * (58 * tt + (60 * (1 - Math.exp(-tt * 40))) / 40)) * Math.exp(-tt * 11) * Math.min(1, tt / 0.003), { gain: 0.75 });
+  const i0 = Math.floor(t0 * SR); for (let i = 0; i < SR * 0.25 && i0 + i < N; i++) duck[i0 + i] = Math.min(duck[i0 + i], 1 - 0.4 * v * Math.exp((-i / SR) * 12));
 }
-function hat(t0, v = 1, open = false) { const f1 = svf(); put(DRUM, t0, open ? 0.25 : 0.06, (tt) => v * f1(rnd() * 2 - 1, 9000, 0.6).hp * Math.exp(-tt * (open ? 14 : 70)), { gain: 0.16, pan: 0.25, rev: 0.1 }); }
-function tick(t0, v = 1, fc = 5200) { const f1 = svf(); put(SFX, t0, 0.04, (tt) => v * f1(rnd() * 2 - 1, fc, 2).bp * Math.exp(-tt * 140), { gain: 0.5, pan: -0.15 }); }
-function boom(t0, v = 1) { put(SFX, t0, 1.6, (tt) => v * Math.sin(TAU * (38 * tt + 30 * (1 - Math.exp(-tt * 6)) / 6)) * Math.exp(-tt * 2.6) * Math.min(1, tt / 0.004), { gain: 0.75 }); }
-function whoosh(t0, len, up = true, v = 1) {
+function hat(t0, v = 1, open = false) { const f1 = svf(); put(DRUM, t0, open ? 0.09 : 0.03, (tt) => v * f1(rnd() * 2 - 1, 2600, 1.6).bp * Math.exp(-tt * (open ? 35 : 120)), { gain: 0.32, pan: 0.25, rev: 0.08 }); }   // a paper tick
+function tick(t0, v = 1) {                                                      // a typewriter key: a click and a little thump
+  const f1 = svf(); put(SFX, t0, 0.03, (tt) => v * f1(rnd() * 2 - 1, 4200, 2).bp * Math.exp(-tt * 180), { gain: 0.55, pan: -0.15 });
+  put(SFX, t0 + 0.004, 0.06, (tt) => v * Math.sin(TAU * 170 * tt) * Math.exp(-tt * 70), { gain: 0.35 });
+}
+function boom(t0, v = 1) {                                                      // a stamp / a book closing on the desk
+  put(SFX, t0, 0.5, (tt) => v * Math.sin(TAU * (62 * tt + 25 * (1 - Math.exp(-tt * 30)) / 30)) * Math.exp(-tt * 9) * Math.min(1, tt / 0.003), { gain: 0.8 });
+  const f1 = svf(); put(SFX, t0, 0.12, (tt) => v * f1(rnd() * 2 - 1, 500, 0.8).bp * Math.exp(-tt * 40), { gain: 0.6, rev: 0.15 });
+}
+function whoosh(t0, len, up = true, v = 1) {                                    // a page swish
   const f1 = svf(), f2 = svf();
-  put(SFX, t0, len + 0.1, (tt) => { const p = Math.min(1, tt / len), q = up ? p : 1 - p; const e = up ? Math.pow(p, 2.2) : Math.pow(1 - p, 1.4); const n = rnd() * 2 - 1; return v * (f1(n, 300 + 7000 * q * q, 1.2).bp + 0.5 * f2(n, 200 + 2000 * q, 0.9).bp) * e * (tt < len ? 1 : Math.max(0, 1 - (tt - len) / 0.05)); }, { gain: 0.5, rev: 0.2 });
+  put(SFX, t0, len + 0.05, (tt) => { const p = Math.min(1, tt / len), e = up ? Math.pow(p, 1.6) * (1 - Math.pow(p, 8)) : Math.pow(1 - p, 1.2) * Math.min(1, p * 10); const n = rnd() * 2 - 1;
+    return v * (f1(n, 1400 + 1600 * p, 0.9).bp + 0.4 * f2(n, 5000, 1.4).bp) * e * (1 + 0.5 * Math.sin(TAU * 31 * tt)); }, { gain: 0.42, rev: 0.12 });
 }
-function crash(t0, v = 1) { const f1 = svf(); put(SFX, t0, 1.8, (tt) => v * f1(rnd() * 2 - 1, 6500, 0.5).hp * Math.exp(-tt * 2.4), { gain: 0.16, rev: 0.4 }); }
+function crash(t0, v = 1) { const f1 = svf(); put(SFX, t0, 0.45, (tt) => v * f1(rnd() * 2 - 1, 3200, 1).bp * Math.exp(-tt * 7) * (0.6 + 0.4 * (rnd() < 0.3 ? 1 : 0)), { gain: 0.3, rev: 0.25 }); }   // paper crinkle
+function slap(t0, v = 1) {                                                      // a sticker pressed down: a soft pop and a short paper slap
+  const f1 = svf(); put(SFX, t0, 0.05, (tt) => v * f1(rnd() * 2 - 1, 1200, 0.7).lp * Math.exp(-tt * 90), { gain: 0.7 });
+  put(SFX, t0, 0.05, (tt) => v * Math.sin(TAU * (320 - 1800 * tt) * tt) * Math.exp(-tt * 80), { gain: 0.35 });
+}
 
 // ------------------------------------------------------------------ A · typing (0–2.5)
 pad(0, 2.55, [50, 57, 61, 64, 66], { gain: 0.05, att: 0.02 });                       // Dmaj9 (already sounding on frame 0)
 const PENTA = [78, 81, 83, 86, 88, 90];                                               // F#5 A5 B5 D6 E6 F#6
 TYPES.forEach((t, i) => { if (t >= 0) { pluck(t, PENTA[i], { gain: 0.2, pan: -0.2 + i * 0.08 }); tick(t, 0.9); } });
+slap(0.3, 0.7);                                                                   // the question sticker lands
 for (let t = 1.0; t < 2.5; t += 0.25) bell(t, [81, 88, 86, 88][Math.round((t - 1) / 0.25) % 4], { gain: 0.05, dec: 6, pan: 0.3 });   // thinking
 // ------------------------------------------------------------------ B · into the cursor (2.5–5)
 whoosh(2.45, 0.6, true, 1.0);
@@ -97,8 +104,9 @@ stab(T.chip, [50, 57, 62, 66, 69, 76], { gain: 0.09, len: 0.5, cutoff: 3500 });
 for (let t = T.chip; t < T.chipEnd - 0.01; t += 0.5) { kick(t, 1); hat(t + 0.25, 0.9, true); }
 const CH = (t) => (t < 10 ? [50, 57, 62, 66, 69] : t < 11 ? [49, 57, 61, 64, 69] : t < 12 ? [47, 54, 59, 62, 66] : [43, 55, 59, 62, 67]);
 const BS = (t) => (t < 10 ? 38 : t < 11 ? 37 : t < 12 ? 35 : 31);
-CHIPPULSE.forEach((t) => { stab(t, CH(t).map((m) => m + 12), { gain: 0.05, len: 0.1 }); tick(t, 0.35, 8000); });
-for (let t = 9.75; t < T.chipEnd - 0.01; t += 0.25) bass(t, BS(t) + (Math.round((t - 9.75) / 0.25) % 2 ? 12 : 0), 0.18, 0.26);
+CHIPPULSE.forEach((t) => { stab(t, CH(t).map((m) => m + 12), { gain: 0.05, len: 0.12 }); slap(t, 0.9); });
+slap(3.05, 0.6);                                                                  // the first stickers in the model
+for (let t = 9.5; t < T.chipEnd - 0.01; t += 0.25) bass(t, BS(t) + (Math.round((t - 9.75) / 0.25) % 2 ? 12 : 0), 0.18, 0.26);
 pad(9.0, 3.5, [50, 57, 62, 66], { gain: 0.035, att: 0.3, cutoff: 900 });
 // ------------------------------------------------------------------ E · back to the chat (12.5–15)
 whoosh(12.5, 0.48, false, 0.8);
