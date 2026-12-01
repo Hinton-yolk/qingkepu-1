@@ -13,3 +13,11 @@
 4. 自检：接触表亲眼看；`python3 tools/motion_check.py out/full.mp4 full --end=<片尾卡秒数>` 必须 PASS；`tools/frame_stats.py` 测色度。
 5. 审核（最强模型）写「通过」；监督复核要求清单；观众 = Codex（要用户先 `codex login --device-auth` 登录，未登录则交付时说明）。
 6. 交付：只发一个 mp4 + 审核 / 监督 / 观众结果。
+
+## 进度（2026-12-01 23:1x 北京时间）
+- [x] 转场打磨、乘加一拍一行（已提交）
+- [x] 音乐 `music/score.mjs` → `out/score.wav`（-13.8 LUFS，33.15–33.4 真静音）
+- [ ] 渲染中：`out/full_silent.mp4`（日志 `out/render.log`）。若被打断，容器重启会丢 out/，需要重渲：`npm install && node render.mjs video out/full_silent.mp4 0 58.6`
+- [ ] 混音：`ffmpeg -i out/full_silent.mp4 -i out/score.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest out/xinpian.mp4`
+- [ ] 自检、审核、监督、观众（Codex 已请用户登录，验证码可能过期）
+- 字幕时间表：`captions.md`
