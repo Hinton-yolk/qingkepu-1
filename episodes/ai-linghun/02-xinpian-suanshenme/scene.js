@@ -461,21 +461,21 @@ const SUBS = [
   [11.2, 13.4, '乘、加、乘、加。几乎就这些。'],
   [13.4, 16.2, '这些数，存在芯片旁边的<span class="g">内存</span>里。'],
   [16.2, 21.2, '80 亿参数的模型，每吐一个字，<br>差不多<span class="g">每个数都要用一遍</span>。'],
-  [21.2, 26.6, '一层层算完，给 12 万多个候选打分，<br>按分数挑出<span class="g">下一个字</span>。'],
+  [21.2, 26.6, '一层层算完，<br>给 12 万多个候选打分，<br>按分数挑出<span class="g">下一个字</span>。'],
   [26.6, 31.0, '只给你一个人算的话，<br>这块芯片一秒能算近 <span class="g">1000 万亿次</span>，'],
   [31.0, 33.4, '算一个字，不到 <span class="g">0.02 毫秒</span>。'],
   [33.4, 35.4, '可算完，它还得<span class="c">等</span>。'],
-  [35.4, 41.0, '计算芯片只装得下几十 MB，这 15 GB，<br>每个字都得从内存<span class="c">重读一遍</span>。'],
+  [35.4, 41.0, '计算芯片只装得下几十 MB，<br>这 15 GB，每个字都得<br>从内存<span class="c">重读一遍</span>。'],
   [41.0, 43.2, '读一遍，最快也要将近 <span class="c">5 毫秒</span>。'],
   [43.2, 46.4, '算力大多闲着，时间都花在<span class="c">搬</span>上。'],
-  [46.4, 51.4, '所以服务器会把很多人的问题拼在一起：<br><span class="g">数搬一趟，几十个人一起用</span>。'],
+  [46.4, 51.4, '所以服务器会把很多人的问题<br>拼在一起：<br><span class="g">数搬一趟，几十个人一起用</span>。'],
   [51.4, 54.8, '所以 AI 芯片旁边，<br>要贴满<span class="g">一次能搬最多</span>的内存。'],
 ];
 SUBS.forEach(([a, b, h], i) => cue('s' + i, h, 'sub', 1270));
 // 大字与小字
 cue('q', 'AI 思考时，<br><span class="g">芯片</span>在算什么？', 'big', 250);
 cue('end', 'AI 思考的时候，<br>芯片最花时间的<br>不是算——<span class="g">是搬</span>。', 'big', 200, 'font-size:90px');
-cue('n_vec', '示意：这个模型里一个字变成 4096 个数；省略了和前文的比对', 'note', 1180, 'font-size:31px');
+cue('n_vec', '<span style="background:rgba(12,14,44,.7);padding:4px 14px;border-radius:10px">示意：这个模型里一个字变成 4096 个数；省略了和前文的比对</span>', 'note', 1180, 'font-size:31px');
 cue('n_eq', '', 'eq big', 300, 'font-size:92px');
 cue('n_cnt', '', 'big', 240, 'font-size:120px');
 cue('n_cnt2', '次运算 · 每吐一个字（乘、加各算一次）', 'note', 395, 'font-size:40px');
@@ -485,9 +485,9 @@ cue('n_wait', '只给一个人算时：算的时间 ≈ 搬的 1/300', 'note', 1
 cue('n_hbm', '高带宽内存 HBM：几层内存芯片叠起来，贴着计算芯片', 'note', 1180);
 cue('n_batch', '业内叫「批处理」', 'note', 1180);
 cue('n_bf16', 'BF16：每个数 2 字节；不含只查表的嵌入层', 'note', 1180);
-cue('n_xray', '透视示意 · 厚度示意 · 金色 = 数据（电信号）', 'note', 168, 'font-size:30px;text-align:right;padding-right:56px');
+cue('n_xray', '透视示意 · 厚度示意 · 金色 = 数据（电信号）', 'note', 262, 'font-size:30px;text-align:right;padding-right:140px');
 const tagHBM = document.createElement('div'); tagHBM.className = 'tag'; tagHBM.innerHTML = '内存 HBM<br><span style="font-size:30px;font-weight:400">模型的数存在这里</span>'; ov.appendChild(tagHBM);
-const tagDIE = document.createElement('div'); tagDIE.className = 'tag cool'; tagDIE.innerHTML = '计算芯片<br><span style="font-size:30px;font-weight:400">在这里乘、加</span><div style="position:absolute;left:50%;bottom:-30px;margin-left:-15px;border:15px solid transparent;border-top-color:rgba(170,185,255,.9)"></div>'; ov.appendChild(tagDIE);
+const tagDIE = document.createElement('div'); tagDIE.className = 'tag cool'; tagDIE.innerHTML = '计算芯片<br><span style="font-size:30px;font-weight:400">在这里乘、加</span><div style="position:absolute;left:50%;bottom:-50px;margin-left:-16px;border:16px solid transparent;border-top:34px solid rgba(170,185,255,.95)"></div>'; ov.appendChild(tagDIE);
 const tagWAIT = document.createElement('div'); tagWAIT.className = 'tag'; tagWAIT.style.borderColor = 'rgba(255,111,85,.9)'; tagWAIT.innerHTML = '计算单元：大多空着'; ov.appendChild(tagWAIT);
 // 计时条（算 vs 搬）
 const timer = document.createElement('div'); timer.style.cssText = 'position:absolute;left:0;top:230px;width:1080px;height:300px;opacity:0';
@@ -501,7 +501,7 @@ timer.innerHTML = `
 ov.appendChild(timer);
 const barM = timer.querySelector('#barM'), labM = timer.querySelector('#labM'), labM0 = timer.querySelector('#labM0');
 
-function placeTag(el, p, dx, dy) { el.style.left = clamp(p.x + dx, 40, 900 - el.offsetWidth) + 'px'; el.style.top = clamp(p.y + dy, 300, 1080) + 'px'; }
+function placeTag(el, p, dx, dy) { el.style.left = clamp(p.x + dx, 40, 900 - el.offsetWidth) + 'px'; el.style.top = clamp(p.y + dy, 300, 1150 - el.offsetHeight) + 'px'; }
 function project(obj, local) {
   obj.updateWorldMatrix(true, false); camera.updateMatrixWorld();
   const p = local.clone(); obj.localToWorld(p); p.project(camera);
@@ -551,6 +551,7 @@ function setTime(t) {
   else if (t < T.batch) shotWait(t);
   else if (t < T.end) shotBatch(t);
   else shotEnd(t);
+  cueEls.get('n_xray').style.top = (t > 16.0 && t < 21.4 ? 470 : t > 30.8 && t < 46.4 ? 640 : t >= 46.4 && t < 54.8 ? 1120 : 262) + 'px';
   flashEl.style.opacity = flashAmp(t);
   composer.render();
 }
@@ -746,8 +747,8 @@ function shotBatch(t) {
     const side = i % 2 ? 1 : -1, row = Math.floor(i / 2);
     const appear = easeOut(ramp(lt, 1.0 + i * .07, 1.6 + i * .07)) * (1 - ramp(t, 51.0 + i * .05, 51.6 + i * .05));
     c.visible = appear > 0;
-    c.position.set(side * 9.0 - 1.2, 22 + row * 8.5 + (1 - appear) * -4, 8 - row * 3);
-    c.scale.setScalar(1.2 * (.6 + .4 * appear)); c.lookAt(camera.position);
+    c.position.set(side * 8.0, 22 + row * 8.5 + (1 - appear) * -4, 8 - row * 3);
+    c.scale.setScalar(1.1 * (.6 + .4 * appear)); c.lookAt(camera.position);
     c.material.opacity = appear;
     drawCard(c, ramp(lt, 2.4 + i * .05, 2.8 + i * .05));
     const th = threads.children[i];
