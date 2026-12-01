@@ -1,0 +1,322 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>一个字</title>
+<style>html,body{margin:0;background:#eee}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline.js"></script>
+<script>
+// 自由短片 01「一个字」— Canvas2D, deterministic: everything is a function of t (window.seek(t)).
+// The look comes from a theme (?style=riso | paper | ink); motion and timing are shared.
+const { T, W, H, REPLY, AN, TYPES, STREAM, ROWHITS, CHIPPULSE } = TL;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const L3 = document.createElement("canvas"); L3.width = W; L3.height = H; const g3 = L3.getContext("2d");
+const SANS = '"Noto Sans CJK SC","Noto Sans CJK JP",sans-serif', SERIF = '"Noto Serif CJK SC","Noto Serif CJK JP",serif';
+
+// ---------------------------------------------------------------- themes
+const THEMES = {
+  // Riso print: warm paper, two spot inks (deep blue + fluorescent red-orange) overprinting, grain, slight misregistration
+  riso: { paper: "#F1EADC", paper2: "#E9E0CE", ink: "#2A3B8F", acc: "#FF5B3A", dim: "#7C7A86", head: SERIF, body: SANS,
+    blend: "multiply", misreg: 4, grain: 0.10, occlude: false,
+    pane: (a, lit) => ({ fill: null, stroke: `rgba(42,59,143,${(0.35 + lit * 0.5) * a})`, lw: 2 }),
+    chip: { pkg: ["rgba(42,59,143,0.10)", "rgba(42,59,143,0.6)"], hbm: ["rgba(42,59,143,0.22)", "rgba(42,59,143,0.7)"], die: ["rgba(255,91,58,0.10)", "rgba(42,59,143,0.9)"], blk: ["rgba(42,59,143,0.10)", "rgba(42,59,143,0.45)"] },
+    card: { fill: "rgba(255,255,255,0.0)", stroke: "#2A3B8F", user: "rgba(42,59,143,0.14)", reply: "rgba(255,91,58,0.10)", userText: "#2A3B8F", avatar: "#FF5B3A", lw: 3 } },
+  // Paper craft: stacked paper sheets with real shadows, terracotta + sage, soft and tactile
+  paper: { paper: "#EFE6D8", paper2: "#E4D8C4", ink: "#3B3530", acc: "#D9542C", dim: "#8B8177", head: SANS, body: SANS,
+    blend: "source-over", misreg: 0, grain: 0.07, occlude: true, sheet: "#FBF6EC", sheetEdge: "#D8CBB6",
+    pane: (a, lit) => ({ fill: `rgba(251,246,236,${0.96 * a})`, stroke: `rgba(170,150,125,${(0.6 + lit * 0.4) * a})`, lw: 2, shadow: 0.16 * a }),
+    chip: { pkg: ["#7E9A84", "#5E7A66"], hbm: ["#3E4A44", "#2C3530"], die: ["#FBF6EC", "#B8A68C"], blk: ["#EADFCB", "#C9B79C"] },
+    card: { fill: "#FBF6EC", stroke: null, user: "#E3D3BC", reply: "#F4EBDD", userText: "#5A4E44", avatar: "#D9542C", shadow: true, lw: 0 } },
+  // Ink line: white paper, black line drawing, one signal-orange accent
+  ink: { paper: "#F7F5F0", paper2: "#EFECE4", ink: "#151515", acc: "#FF5A1F", dim: "#8A8780", head: SANS, body: SANS,
+    blend: "source-over", misreg: 0, grain: 0.05, occlude: true, sheet: "#FFFFFF",
+    pane: (a, lit) => ({ fill: `rgba(255,255,255,${0.93 * a})`, stroke: `rgba(21,21,21,${(0.8 + lit * 0.2) * a})`, lw: 2.5, shadow: 0 }),
+    chip: { pkg: ["#FFFFFF", "#151515"], hbm: ["#EDEBE6", "#151515"], die: ["#FFFFFF", "#151515"], blk: ["#F4F2EC", "#151515"] },
+    card: { fill: "#FFFFFF", stroke: "#151515", user: "#EDEBE6", reply: "#FFFFFF", userText: "#151515", avatar: "#151515", lw: 3, marker: true } },
+};
+const STYLE = new URLSearchParams(location.search).get("style") || "paper";
+const TH = THEMES[STYLE];
+
+// ---------------------------------------------------------------- helpers
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eio = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const eout = (p) => 1 - Math.pow(1 - p, 3);
+const ein = (p) => p * p * p;
+const eback = (p) => { const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const flash = (dt, k = 6) => (dt < 0 ? 0 : (dt < 0.03 ? dt / 0.03 : 1) * Math.exp(-(dt - 0.03) * k));
+let seed = 1;
+const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function text(g, s, x, y, size, color, { weight = 700, align = "center", alpha = 1, font = TH.body, marker = null } = {}) {
+  if (alpha <= 0) return;
+  g.save(); g.globalAlpha = alpha; g.font = `${weight} ${size}px ${font}`; g.textAlign = align; g.textBaseline = "alphabetic";
+  if (marker) { const w = g.measureText(s).width * marker.p, x0 = align === "center" ? x - g.measureText(s).width / 2 : x; g.fillStyle = marker.c; g.fillRect(x0 - 10, y - size * 0.42, w + 20 * marker.p, size * 0.5); }
+  if (TH.misreg && color === TH.acc) { g.globalCompositeOperation = "multiply"; g.fillStyle = TH.ink; g.globalAlpha = alpha * 0.18; g.fillText(s, x + TH.misreg, y + TH.misreg * 0.6); g.globalAlpha = alpha; }
+  g.fillStyle = color; g.fillText(s, x, y); g.restore();
+}
+
+// paper grain (fixed per frame position, re-seeded every 2 frames so it "boils" like print)
+const GR = []; for (let v = 0; v < 3; v++) { const c = document.createElement("canvas"); c.width = 540; c.height = 960; const g = c.getContext("2d"), im = g.createImageData(540, 960); seed = 900 + v;
+  for (let i = 0; i < im.data.length; i += 4) { const n = 128 + (rnd() - 0.5) * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = n; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); GR.push(c); }
+function background(t) {
+  const g = ctx; g.fillStyle = TH.paper; g.fillRect(0, 0, W, H);
+  // a soft printed vignette / light falloff
+  const gr = g.createRadialGradient(W / 2, H * 0.48, 200, W / 2, H * 0.5, H * 0.8); gr.addColorStop(0, "rgba(255,255,255,0.35)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if (STYLE === "riso") { // a big halftone sun printed in the accent ink, drifting slowly (decoration, like a riso poster)
+    g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = TH.acc; const cx = 860 + 30 * Math.sin(t * 0.4), cy = 1580 - 40 * t / 15;
+    for (let y = -340; y <= 340; y += 22) for (let x = -340; x <= 340; x += 22) { const d = Math.hypot(x, y); if (d > 340) continue; const r = 9 * (1 - d / 360); g.globalAlpha = 0.55; g.beginPath(); g.arc(cx + x + (y / 22 % 2 ? 11 : 0), cy + y, r, 0, 7); g.fill(); }
+    g.restore();
+  }
+}
+function grain(t) { const g = ctx; g.save(); g.globalCompositeOperation = "overlay"; g.globalAlpha = TH.grain; g.drawImage(GR[Math.floor(t * 15) % 3], 0, 0, W, H); g.restore(); }
+
+// ---------------------------------------------------------------- 3D world
+const NL = 12, G = 14, SP = 44, DZ = 118;
+const DOTS = [];
+for (let k = 0; k < NL; k++) for (let r = 0; r < G; r++) for (let c = 0; c < G; c++) DOTS.push({ k, r, c, x: (c - (G - 1) / 2) * SP, y: (r - (G - 1) / 2) * SP, z: k * DZ });
+const CB = { cols: 12, rows: 11, pitch: 62, inner: 11 };     // 12 × 11 = 132 compute blocks (H100 SXM: 132 SMs)
+const CHIP = [];
+for (let br = 0; br < CB.rows; br++) for (let bc = 0; bc < CB.cols; bc++) for (let i = 0; i < 16; i++) {
+  const bx = (bc - (CB.cols - 1) / 2) * CB.pitch, by = (br - (CB.rows - 1) / 2) * CB.pitch;
+  CHIP.push({ x: bx + ((i % 4) - 1.5) * CB.inner, y: by + (Math.floor(i / 4) - 1.5) * CB.inner, b: br * CB.cols + bc });
+}
+seed = 4242; const ORDER = DOTS.map((_, i) => i).sort(() => rnd() - 0.5);
+const INV = new Array(DOTS.length); ORDER.forEach((n, j) => (INV[n] = j));
+
+const F = 1100, CY = 1000;
+const CAM = [   // [t, tu, th (height, down +), tv, yaw, pitch, D] — pitch π/2 = straight down
+  [2.75, 0, 0, 0, 0, 1.5708, 560], [3.6, 0, 0, 0, 0.1, 1.52, 640],
+  [5.0, 0, 640, 0, -0.62, 0.46, 1900],
+  [5.45, 40, 0, 22, -0.3, 0.64, 640], [6.45, 120, 0, 22, -0.24, 0.6, 680],
+  [7.45, 0, 640, 0, -0.72, 0.42, 1950], [8.9, 0, 620, 0, -0.95, 0.4, 1850],
+  [9.75, 0, 0, 0, -0.2, 0.92, 1400], [12.5, 0, 0, 0, 0.3, 1.0, 1290], [13, 0, 0, 0, 0.34, 1.02, 1270],
+];
+function cam(t) {
+  if (t <= CAM[0][0]) return CAM[0];
+  for (let i = 0; i < CAM.length - 1; i++) { const a = CAM[i], b = CAM[i + 1]; if (t <= b[0]) { const p = eio(seg(t, a[0], b[0])); return a.map((v, j) => lerp(v, b[j], p)); } }
+  return CAM[CAM.length - 1];
+}
+function projector(t) {
+  const [, tx, ty, tz, yaw, pitch, D] = cam(t);
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), spn = Math.sin(pitch);
+  return { D, p(x, y, z) {
+    [y, z] = [z, y];                       // p(u, v, s): u, v in the layer plane, s = height (down +)
+    x -= tx; y -= ty; z -= tz;
+    const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+    const y2 = y * cp - z1 * spn, z2 = y * spn + z1 * cp + D;
+    if (z2 < 30) return null;
+    return { x: W / 2 + (F * x1) / z2, y: CY + (F * y2) / z2, z: z2, s: F / z2 };
+  } };
+}
+// a parameter: a printed dot; when it computes it swells and takes the accent colour
+function drawDot(g, P, pr, base, bright, a = 1, white = false) {
+  const far = clamp((P.z - pr.D) / (pr.D * 1.2));                  // aerial perspective: farther = fainter
+  const b = Math.min(bright, 1.4), r = (base * 0.55 + b * 7) * P.s;
+  if (r < 0.4) return;
+  const alpha = a * (1 - far * 0.65);
+  if (white) { g.globalAlpha = alpha; g.fillStyle = TH.ink; g.beginPath(); g.arc(P.x, P.y, r * 1.1, 0, 7); g.fill(); g.fillStyle = TH.paper; g.beginPath(); g.arc(P.x, P.y, r * 0.55, 0, 7); g.fill(); return; }
+  if (b > 0.08) {
+    if (TH.occlude && STYLE === "paper") { g.globalAlpha = alpha * 0.25 * b; g.fillStyle = "#000"; g.beginPath(); g.arc(P.x + r * 0.25, P.y + r * 0.45, r, 0, 7); g.fill(); }
+    g.globalAlpha = alpha * clamp(0.35 + b); g.fillStyle = TH.acc; g.beginPath(); g.arc(P.x, P.y, r, 0, 7); g.fill();
+    if (TH.misreg) { g.globalAlpha = alpha * 0.5; g.fillStyle = TH.ink; g.beginPath(); g.arc(P.x + TH.misreg * 0.6, P.y + TH.misreg * 0.4, base * 0.5 * P.s, 0, 7); g.fill(); }
+  } else {
+    g.globalAlpha = alpha * (STYLE === "ink" ? 0.9 : 0.75); g.fillStyle = TH.ink;
+    g.beginPath(); g.arc(P.x, P.y, Math.max(0.6, base * 0.5 * P.s), 0, 7); g.fill();
+  }
+}
+function quad(g, pr, pts, fill, stroke, lw = 1.5) {
+  const Q = pts.map((q) => pr.p(q[0], q[1], q[2])); if (Q.some((q) => !q)) return;
+  g.beginPath(); Q.forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y))); g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
+}
+function layerBright(d, t) {
+  let b = 0;
+  b += 0.8 * flash(t - (T.reveal + 0.25 + d.k * 0.09), 5);                         // B: one pass through the model
+  if (d.k === 0 && d.r === 7) b += 1.2 * flash(t - ROWHITS[d.c], 4);                // C: the row close-up
+  b += 0.9 * flash(t - (T.wave + d.k * 0.14 + d.r * 0.024 + d.c * 0.004), 5);       // C: the wave
+  return b;
+}
+
+function scene3D(t) {
+  const g = g3; g.clearRect(0, 0, W, H);
+  if (t < 2.7 || t > 13.05) return;
+  const pr = projector(t);
+  g.save(); g.globalCompositeOperation = TH.blend;
+  const flat = eio(seg(t, T.flatten, T.flatEnd));
+  const born = (d) => clamp((t - 2.85 - (Math.hypot(d.c - 6.5, d.r - 6.5) * 0.035 + d.k * 0.06)) / 0.25);
+  const rowFocus = seg(t, 5.05, 5.4) * (1 - seg(t, 6.35, 6.8));
+  let pulse = 0; for (const p of CHIPPULSE) pulse += flash(t - p, 7);
+  const chipA = seg(t, 9.25, 9.9);
+
+  // chip package, HBM, die, blocks (under everything)
+  if (chipA > 0) {
+    const C = TH.chip, A = (c) => c, ga = g.globalAlpha; g.globalAlpha = chipA;
+    if (STYLE === "paper") quad(g, pr, [[-640, -560, 30], [640, -560, 30], [640, 560, 30], [-640, 560, 30]], "rgba(60,40,20,0.15)", null);
+    quad(g, pr, [[-640, -560, 6], [640, -560, 6], [640, 560, 6], [-640, 560, 6]], C.pkg[0], C.pkg[1], 2.5);
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const x0 = sx > 0 ? 440 : -580, y0 = -330 + i * 225;
+      quad(g, pr, [[x0, y0, 3], [x0 + 140, y0, 3], [x0 + 140, y0 + 200, 3], [x0, y0 + 200, 3]], C.hbm[0], C.hbm[1], 2); }
+    if (STYLE === "paper") quad(g, pr, [[-392, -360, 4], [408, -360, 4], [408, 384, 4], [-392, 384, 4]], "rgba(40,30,20,0.25)", null);
+    quad(g, pr, [[-400, -370, 2], [400, -370, 2], [400, 370, 2], [-400, 370, 2]], C.die[0], C.die[1], 3);
+    for (let br = 0; br < CB.rows; br++) for (let bc = 0; bc < CB.cols; bc++) {
+      const bx = (bc - (CB.cols - 1) / 2) * CB.pitch, by = (br - (CB.rows - 1) / 2) * CB.pitch, hb = 26;
+      quad(g, pr, [[bx - hb, by - hb, 1], [bx + hb, by - hb, 1], [bx + hb, by + hb, 1], [bx - hb, by + hb, 1]], C.blk[0], C.blk[1], 1.5);
+    }
+    g.globalAlpha = ga;
+  }
+  // layers, drawn lowest first so the upper sheets cover the lower ones (paper / ink)
+  const fade = (d, bn) => { let f = bn; if (rowFocus > 0 && !(d.k === 0 && d.r === 7)) f *= 1 - rowFocus * (d.k ? 0.85 : 0.6); return f; };
+  for (let k = NL - 1; k >= 0; k--) {
+    if (flat < 1) {
+      const z = k * DZ * (1 - flat), h = (G / 2) * SP + 8, a = (1 - flat) * clamp((t - 2.9 - k * 0.06) / 0.3) * (1 - rowFocus * (k ? 0.6 : 0));
+      const lit = flash(t - (T.wave + k * 0.14 + 0.15), 3) + flash(t - (T.reveal + 0.25 + k * 0.09), 4) * 0.7;
+      const P = TH.pane(a, clamp(lit));
+      if (a > 0) {
+        if (P.shadow) quad(g, pr, [[-h + 10, -h + 16, z + 40], [h + 10, -h + 16, z + 40], [h + 10, h + 16, z + 40], [-h + 10, h + 16, z + 40]], `rgba(60,40,20,${P.shadow})`, null);
+        quad(g, pr, [[-h, -h, z], [h, -h, z], [h, h, z], [-h, h, z]], P.fill, P.stroke, P.lw);
+        if (TH.misreg && lit > 0.05) quad(g, pr, [[-h, -h, z], [h, -h, z], [h, h, z], [-h, h, z]], null, `rgba(255,91,58,${0.8 * lit * a})`, 3);
+      }
+    }
+    for (let r = 0; r < G; r++) for (let c = 0; c < G; c++) {
+      const n = k * G * G + r * G + c, d = DOTS[n], bn = born(d); if (bn <= 0) continue;
+      let x = d.x, y = d.y, z = d.z, bright = layerBright(d, t), f = fade(d, bn);
+      if (flat > 0) {
+        const j = INV[n];
+        if (j < CHIP.length) { const q = CHIP[j]; x = lerp(d.x, q.x, flat); y = lerp(d.y, q.y, flat); z = lerp(d.z, 0, flat); bright = lerp(bright, pulse * (0.75 + 0.45 * ((q.b * 7) % 5) / 4), flat); }
+        else { z = d.z * (1 - flat); f *= 1 - flat; }
+      }
+      const P = pr.p(x, y, z); if (!P) continue;
+      drawDot(g, P, pr, lerp(7, 5, flat) * (0.4 + 0.6 * bn), bright, f);
+    }
+  }
+  // C: the row close-up — the input travels along the row; × at each parameter; products run into the + ring
+  if (t > T.row && t < 6.9) {
+    const ra = seg(t, 5.05, 5.35) * (1 - seg(t, 6.45, 6.85));
+    const y0 = (7 - (G - 1) / 2) * SP, xs = -(G - 1) / 2 * SP, xe = (G - 1) / 2 * SP, xr = xe + 70;
+    const pt = (t - ROWHITS[0]) / (ROWHITS[G - 1] - ROWHITS[0]);
+    g.globalCompositeOperation = "source-over";
+    if (pt > -0.25 && pt < 1.15) { const P = pr.p(lerp(xs, xe, pt), y0, -4); if (P) drawDot(g, P, pr, 16, 0, ra, true); }
+    const R = pr.p(xr, y0, 0);
+    let acc = 0; for (const h of ROWHITS) acc += clamp((t - h - 0.25) / 0.2);
+    if (R) {
+      g.globalAlpha = ra; g.strokeStyle = TH.ink; g.lineWidth = 3 * R.s; g.beginPath(); g.arc(R.x, R.y, 26 * R.s, 0, 7); g.stroke();
+      g.strokeStyle = TH.acc; g.lineWidth = 8 * R.s; g.beginPath(); g.arc(R.x, R.y, 26 * R.s, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * acc) / G); g.stroke();
+      g.globalAlpha = 1; text(g, "+", R.x, R.y + 12 * R.s, 38 * R.s, TH.ink, { alpha: ra });
+    }
+    for (let k = 0; k < G; k++) {
+      const dt = t - ROWHITS[k]; if (dt < 0) continue;
+      const P = pr.p(xs + k * SP, y0, 0); if (!P) continue;
+      const xa = ra * clamp(dt / 0.06) * (1 - seg(dt, 0.35, 0.55));
+      if (xa > 0) text(g, "×", P.x, P.y - 26 * P.s - dt * 18 * P.s, 34 * P.s, TH.ink, { alpha: xa, weight: 700 });
+      const mp = seg(dt, 0.08, 0.33); if (mp > 0 && mp < 1 && R) { const Q = pr.p(lerp(xs + k * SP, xr, eio(mp)), y0 + Math.sin(mp * Math.PI) * -14, -2); if (Q) drawDot(g, Q, pr, 4, 0.9, ra); }
+    }
+  }
+  g.restore(); g.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------- chat layer
+const CHAT = { x: 80, y: 700, w: 920, h: 620 };
+const TXT = { x: 236, y1: 1085, y2: 1195, size: 78, adv: 82 };
+function charPos(i) { const line = i < 8 ? 0 : 1, col = i < 8 ? i : i - 8; return { x: TXT.x + col * TXT.adv, y: line ? TXT.y2 : TXT.y1 }; }
+const CUR = (() => { const p = charPos(AN); return { x: p.x + 6, y: p.y - 28 }; })();
+function typedAt(i) { return i < AN ? TYPES[i] : i === AN ? T.land : STREAM[i - AN - 1]; }
+function shadowRect(g, x, y, w, h, r) { if (!TH.card.shadow) return; g.save(); g.fillStyle = "rgba(70,45,20,0.14)"; rr(g, x + 8, y + 16, w, h, r); g.fill(); g.restore(); }
+function chat(t) {
+  const g = ctx, K = TH.card;
+  let s = 1 + 0.16 * Math.pow(seg(t, 0, T.push), 1.6), a = 1;        // a slow push toward the cursor from frame 0 …
+  if (t >= T.push && t < T.back) { const p = seg(t, T.push, 3.1); s = 1.16 + ein(p) * 16; a = 1 - seg(t, 2.85, 3.1); }   // … into the dive
+  else if (t >= T.back) { const p = seg(t, T.back, T.land); s = 1 + (1 - eout(p)) * 14; a = seg(t, T.back, 12.85); }
+  if (a <= 0) return;
+  const breathe = t > T.end ? 1 + 0.012 * eio(seg(t, T.end, 15)) : 1;
+  g.save(); g.globalAlpha = a; g.translate(CUR.x, CUR.y); g.scale(s * breathe, s * breathe); g.translate(-CUR.x, -CUR.y);
+  shadowRect(g, CHAT.x, CHAT.y, CHAT.w, CHAT.h, 46);
+  rr(g, CHAT.x, CHAT.y, CHAT.w, CHAT.h, 46); g.fillStyle = K.fill; g.fill(); if (K.stroke) { g.strokeStyle = K.stroke; g.lineWidth = K.lw; g.stroke(); }
+  rr(g, 520, 760, 440, 110, 40); g.fillStyle = K.user; g.fill();
+  text(g, "写一句春天的诗", 740, 832, 48, K.userText, { weight: 400 });
+  g.fillStyle = K.avatar; g.beginPath(); g.arc(150, 1000, 34, 0, Math.PI * 2); g.fill();
+  g.fillStyle = TH.paper; g.beginPath();
+  for (let i = 0; i < 8; i++) { const r = i % 2 ? 6 : 20, an = (i * Math.PI) / 4 - Math.PI / 2; g.lineTo(150 + Math.cos(an) * r, 1000 + Math.sin(an) * r); } g.closePath(); g.fill();
+  rr(g, 204, 960, 760, 290, 40); g.fillStyle = K.reply; g.fill(); if (STYLE === "ink") { g.strokeStyle = TH.ink; g.lineWidth = 2; g.stroke(); }
+  let last = -1;
+  for (let i = 0; i < REPLY.length; i++) {
+    const ti = typedAt(i); if (t < ti) continue; last = i;
+    const p = charPos(i), dt = t - ti, pop = eback(clamp(dt / (i === AN ? 0.35 : 0.22)));
+    const sc = i === AN ? lerp(2.2, 1, pop) : lerp(1.7, 1, pop);
+    g.save(); g.translate(p.x + TXT.size / 2, p.y - TXT.size * 0.36); g.scale(sc, sc);
+    text(g, REPLY[i], 0, TXT.size * 0.36, TXT.size, dt < (i === AN ? 0.6 : 0.3) ? TH.acc : TH.ink, { weight: 500, alpha: clamp(dt / 0.08) });
+    g.restore();
+  }
+  if (t > T.land && t < T.land + 0.8) { const p = charPos(AN), dt = t - T.land; g.strokeStyle = TH.acc; g.globalAlpha = a * (1 - dt / 0.8); g.lineWidth = 5; g.beginPath(); g.arc(p.x + TXT.size / 2, p.y - 28, 44 + dt * 170, 0, Math.PI * 2); g.stroke(); g.globalAlpha = a; }
+  const cp = charPos(last + 1);
+  const thinking = t > TYPES[AN - 1] + 0.1 && t < T.land;
+  const blink = thinking ? 0.6 + 0.4 * Math.cos((t - 1.0) * Math.PI * 4) : (Math.floor(t * 2) % 2 ? 0.25 : 1);
+  if (last < REPLY.length - 1 || t > T.end) {
+    const cx = last + 1 < REPLY.length ? cp.x + 6 : charPos(REPLY.length - 1).x + TXT.adv + 6, cy = last + 1 < REPLY.length ? cp.y : TXT.y2;
+    g.save(); g.fillStyle = TH.acc; g.globalAlpha = a * blink; g.fillRect(cx, cy - 64, 10, 78); g.restore();
+    if (thinking) { // computing: little dots orbit the cursor
+      g.save(); g.fillStyle = TH.ink;
+      for (let i = 0; i < 8; i++) { const an = i * 0.785 + t * 3.2, r = 40 + 6 * Math.sin(t * 6 + i); g.globalAlpha = a * (0.35 + 0.4 * ((i + Math.floor(t * 8)) % 8) / 8); g.beginPath(); g.arc(cx + 5 + Math.cos(an) * r, cy - 25 + Math.sin(an) * r * 1.15, 4.5, 0, 7); g.fill(); }
+      g.restore();
+    }
+  }
+  g.restore();
+}
+
+// ---------------------------------------------------------------- captions
+function capLine(L, a, dy) {
+  const accent = L.c === "acc";
+  text(ctx, L.s, W / 2, L.y + dy, L.size, accent && !TH.card.marker ? TH.acc : TH.ink,
+    { alpha: a, font: TH.head, weight: L.w || (TH.head === SERIF ? 900 : 700), marker: accent && TH.card.marker ? { c: TH.acc, p: a } : null });
+}
+function cap(lines, tIn, tOut, t) {
+  if (t < tIn - 0.01 || t > tOut + 0.25) return;
+  lines.forEach((L) => { const ti = tIn + (L.d || 0), pin = eout(seg(t, ti, ti + 0.3)), pout = seg(t, tOut, tOut + 0.2); const a = pin * (1 - pout); if (a > 0) capLine(L, a, (1 - pin) * 26 - pout * 16); });
+}
+function note(s, tIn, tOut, t, y = 1470) { const a = seg(t, tIn, tIn + 0.3) * (1 - seg(t, tOut, tOut + 0.2)); if (a > 0) text(ctx, s, W / 2, y, 32, TH.dim, { alpha: a, weight: 400 }); }
+function counter(t) {
+  if (t < T.count - 0.05 || t > T.chip + 0.25) return;
+  const p = eout(seg(t, T.count, T.countEnd)), v = Math.round(1400 * p), a = seg(t, T.count, T.count + 0.2) * (1 - seg(t, T.chip, T.chip + 0.2));
+  const done = flash(t - T.countEnd, 3), g = ctx;
+  g.save(); g.globalAlpha = a; g.font = `900 ${160 + done * 12}px ${TH.head}`; g.textAlign = "center";
+  const num = String(v), wv = g.measureText(num).width, x0 = W / 2 - 40;
+  if (TH.misreg) { g.globalCompositeOperation = "multiply"; g.fillStyle = TH.ink; g.globalAlpha = a * 0.2; g.fillText(num, x0 + 5, 603); g.globalAlpha = a; }
+  g.fillStyle = TH.acc; g.fillText(num, x0, 600);
+  g.globalCompositeOperation = "source-over";
+  g.font = `700 80px ${TH.head}`; g.textAlign = "left"; g.fillStyle = TH.ink; g.fillText("亿次", x0 + wv / 2 + 14, 600);
+  g.font = `700 60px ${TH.head}`; g.textAlign = "right"; g.fillText("约", x0 - wv / 2 - 14, 600);
+  g.restore();
+}
+
+// ---------------------------------------------------------------- frame
+function seek(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  background(t);
+  scene3D(t);
+  if (t >= 2.7 && t <= 13.05) {
+    let s = 1, cx = W / 2, cy = H / 2, a = 1;
+    if (t < 3.35) { const p = eout(seg(t, 2.75, 3.35)); s = lerp(0.04, 1, p); cx = lerp(CUR.x, W / 2, p); cy = lerp(CUR.y, H / 2, p); a = seg(t, 2.72, 2.95); }
+    if (t > T.back) { const p = ein(seg(t, T.back, 12.98)); s = lerp(1, 0.03, p); cx = lerp(W / 2, CUR.x, p); cy = lerp(H / 2, CUR.y, p); a = 1 - seg(t, 12.85, 13.0); }
+    const hush = 1 - 0.3 * Math.sin(Math.PI * seg(t, T.hush - 0.05, T.chip));
+    ctx.save(); ctx.globalAlpha = a * hush; ctx.globalCompositeOperation = TH.blend; ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-W / 2, -H / 2); ctx.drawImage(L3, 0, 0); ctx.restore();
+  }
+  chat(t);
+  // A · the question (on screen from frame 0)
+  { const a = 1 - seg(t, 2.45, 2.65), s0 = 1 + 0.04 * (1 - eout(seg(t, 0, 0.6)));
+    if (a > 0) { ctx.save(); ctx.translate(W / 2, 470); ctx.scale(s0, s0); ctx.translate(-W / 2, -470);
+      capLine({ s: "AI 每打出一个字", y: 400, size: 92 }, a, 0); capLine({ s: "要算多少次？", y: 565, size: 132, c: "acc" }, a, 0); ctx.restore(); } }
+  cap([{ s: "它要把整个模型", y: 400, size: 84 }, { s: "从头算一遍", y: 545, size: 116, c: "acc", d: 0.25 }], 2.6, 4.9, t);
+  cap([{ s: "每个参数", y: 400, size: 84 }, { s: "乘一次，加一次", y: 545, size: 116, c: "acc", d: 0.3 }], 5.05, 6.55, t);
+  cap([{ s: "打出一个字，要算", y: 410, size: 76 }], 6.7, 8.9, t);
+  counter(t);
+  note("估算：以 700 亿参数的稠密模型为例 · 画面示意", 6.9, 8.9, t);
+  cap([{ s: "AI 芯片的办法：", y: 400, size: 84 }, { s: "一起算", y: 555, size: 132, c: "acc", d: 0.25 }], 9.05, 10.45, t);
+  cap([{ s: "二十多万个乘加，同时进行", y: 400, size: 74 }, { s: "1 秒近 1000 万亿次", y: 545, size: 104, c: "acc", d: 0.25 }], 10.55, 12.45, t);
+  note("数据：NVIDIA H100，FP16 稠密理论峰值 · 132 个计算块为示意", 10.7, 12.45, t);
+  cap([{ s: "你看到的每一个字", y: 400, size: 88 }, { s: "≈ 1400 亿次乘加", y: 565, size: 124, c: "acc", d: 0.3 }], 13.75, 16, t);
+  note("「字」为简化，严格说是 token · 估算见简介", 14.0, 16, t);
+  grain(t);
+}
+window.seek = seek;
+Promise.all([TH.head, TH.body].flatMap((f) => [document.fonts.load(`700 40px ${f}`, "字"), document.fonts.load(`400 40px ${f}`, "字"), document.fonts.load(`900 40px ${f}`, "字")]))
+  .then(() => { seek(0); window.ready = true; });
+</script></body></html>
