@@ -499,6 +499,13 @@ function project(obj, local) {
 // =====================================================================
 function camAt(pos, look, fov = 36) { camera.position.copy(pos); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(look); }
 function camPath(u, A, B) { camAt(A.p.clone().lerp(B.p, u), A.l.clone().lerp(B.l, u), lerp(A.f ?? 36, B.f ?? 36, u)); }
+function camSpline(t, keys) { // keys: [[time, pos, look, fov]...]，Catmull-Rom，全程不停
+  if (!keys._c) { keys._c = new THREE.CatmullRomCurve3(keys.map(k => k[1]), false, 'centripetal'); keys._l = new THREE.CatmullRomCurve3(keys.map(k => k[2]), false, 'centripetal'); }
+  const n = keys.length; let i = 0; while (i < n - 2 && t > keys[i + 1][0]) i++;
+  const f = clamp((t - keys[i][0]) / (keys[i + 1][0] - keys[i][0]));
+  const u = (i + f) / (n - 1);
+  camAt(keys._c.getPoint(u), keys._l.getPoint(u), lerp(keys[i][3] ?? 38, keys[i + 1][3] ?? 38, f));
+}
 function focusOn(worldPt, aperture = .0016, maxblur = .014) {
   bokehPass.uniforms.focus.value = camera.position.distanceTo(worldPt);
   bokehPass.uniforms.aperture.value = aperture; bokehPass.uniforms.maxblur.value = maxblur;
@@ -518,7 +525,7 @@ function flashAmp(t) { let a = 0; for (const [c, k] of CUTS) { const pre = ramp(
   if (t < c && t > c - .14) a = Math.max(a, k * pre * pre); if (t >= c && t < c + .32) a = Math.max(a, k * post * post); } return a; }
 function setTime(t) {
   for (const [id] of cueEls) showCue(id, 0);
-  tagHBM.style.opacity = 0; tagDIE.style.opacity = 0; tagWAIT.style.opacity = 0; timer.style.opacity = 0;
+  tagHBM.innerHTML = '内存 HBM<br><span style="font-size:30px;font-weight:400">模型的数存在这里</span>'; tagHBM.style.opacity = 0; tagDIE.style.opacity = 0; tagWAIT.style.opacity = 0; timer.style.opacity = 0;
   liftChar.visible = false; CARDS.forEach(c => c.visible = false); threads.visible = false;
   flowScale = 1; setFlow(t, 0, 0); setSMs(() => .05); setHBM(() => 0);
   bokeh.children.forEach(m => m.material.opacity = m.userData.base * (.7 + .3 * Math.sin(t * 1.3 + m.userData.ph)));
@@ -656,13 +663,28 @@ function shotScore(t) {
   showCue('n_scr', ramp(lt, .8, 1.2));
 }
 
+const WAITCAM = [
+  [26.6, chipPt(-8, 40, 74), chipPt(0, 0, 2), 38],
+  [31.0, chipPt(-6, 30, 52), chipPt(0, 0, 0), 38],
+  [33.4, chipPt(-3, 21, 33), chipPt(0, 1, -1), 38],
+  [35.4, chipPt(4, 13, 36), chipPt(-1, 1.5, 2), 38],
+  [38.5, chipPt(16, 6.5, 33), chipPt(-3, 2, 2), 38],
+  [41.4, chipPt(8, 9, 40), chipPt(-2, 1.5, 0), 38],
+  [44.0, chipPt(-4, 24, 54), chipPt(1, 0, 3), 38],
+  [46.4, chipPt(-5, 30, 60), chipPt(1, 0, 3), 38],
+];
+const BATCHCAM = [
+  [46.4, chipPt(-5, 30, 60), chipPt(1, 0, 3), 38],
+  [48.6, chipPt(-2, 46, 104), chipPt(0, 20, 0), 40],
+  [51.2, chipPt(2, 50, 114), chipPt(0, 22, 0), 40],
+  [53.0, chipPt(14, 58, 92), chipPt(0, 4, 0), 40],
+  [54.8, chipPt(22, 60, 86), chipPt(0, 0, 0), 40],
+];
 // ---- 镜头 5：算得快，等得久
 function shotWait(t) {
   const lt = t - T.wait;
-  const D = { p: chipPt(-8, 40, 74), l: chipPt(0, 0, 2), f: 38 };
-  const E = { p: chipPt(-5, 30, 60), l: chipPt(1, 0, 3), f: 38 };
-  camPath(ease(ramp(lt, 0, 19.8)), D, E);
-  focusOn(chipPt(0, 2, 0), .0014, .014);
+  camSpline(t, WAITCAM);
+  focusOn(t > 35.4 && t < 41.5 ? chipPt(-2, 2, 6) : chipPt(0, 2, 0), .0014, .014);
   const flashDone = ramp(t, 30.6, 31.2);
   const idle = ramp(t, 35.4, 36.6);
   setSMs(d => {
@@ -690,27 +712,25 @@ function shotWait(t) {
 // ---- 镜头 6：拼车（批处理）
 function shotBatch(t) {
   const lt = t - T.batch;
-  const F = { p: chipPt(-5, 30, 60), l: chipPt(1, 0, 3), f: 38 };
-  const G = { p: chipPt(0, 50, 112), l: chipPt(0, 22, 0), f: 40 };
-  camPath(ease(ramp(lt, 0, 7.4)), F, G);
+  camSpline(t, BATCHCAM);
   focusOn(chipPt(0, 14, 10), .0008, .01);
   const on = easeOut(ramp(lt, 1.6, 2.8));
   flowScale = .8;
   setFlow(t, .9, .35);
   setSMs(d => .05 + .8 * on * (.75 + .25 * Math.sin(t * 9 - d.c * .5 - d.r * .3)));
-  setHBM(() => .5 + .4 * on);
+  const hb = ramp(t, 51.4, 52.2); setHBM(i => .5 + .4 * on + hb * (.3 + .3 * Math.sin(t * 5 - i)));
   threads.visible = true;
   CARDS.forEach((c, i) => {
     const side = i % 2 ? 1 : -1, row = Math.floor(i / 2);
-    const appear = easeOut(ramp(lt, .1 + i * .07, .7 + i * .07));
+    const appear = easeOut(ramp(lt, 1.0 + i * .07, 1.6 + i * .07)) * (1 - ramp(t, 51.0 + i * .05, 51.6 + i * .05));
     c.visible = appear > 0;
     c.position.set(side * 10.2, 22 + row * 8.5 + (1 - appear) * -4, 8 - row * 3);
     c.scale.setScalar(1.3 * (.6 + .4 * appear)); c.lookAt(camera.position);
     c.material.opacity = appear;
-    drawCard(c, ramp(lt, 2.2 + i * .05, 2.6 + i * .05));
+    drawCard(c, ramp(lt, 2.4 + i * .05, 2.8 + i * .05));
     const th = threads.children[i];
     const from = v3(side * 6, zInt + DIE.h + .3, 0), to = c.position.clone().add(v3(-side * 6, -2.4, 0));
-    const k = ramp(lt, 1.2 + i * .04, 2.2 + i * .04);
+    const k = ramp(lt, 1.6 + i * .04, 2.4 + i * .04);
     const end = from.clone().lerp(to, k);
     th.position.copy(from.clone().lerp(end, .5)); th.scale.set(1, Math.max(.001, from.distanceTo(end)), 1);
     th.quaternion.setFromUnitVectors(v3(0, 1, 0), end.clone().sub(from).normalize()); th.visible = appear > .5 && k > 0;
@@ -718,6 +738,9 @@ function shotBatch(t) {
   threadMat.opacity = .6 + .3 * Math.sin(t * 6);
   showCue('n_batch', ramp(lt, 1.2, 1.6) * (1 - ramp(lt, 4.6, 4.8)));
   showCue('n_xray', 1);
+  const ph5 = project(CHIP, v3(hbmPos[3][0], zInt + HBM.h, hbmPos[3][1] + 4));
+  tagHBM.innerHTML = '内存 HBM<br><span style="font-size:30px;font-weight:400">一次能搬最多</span>';
+  placeTag(tagHBM, ph5, -60, 60); tagHBM.style.opacity = ramp(t, 51.8, 52.3);
 }
 
 // ---- 镜头 7：回到手机，标题反过来说
@@ -728,6 +751,7 @@ function shotEnd(t) {
   const A = { p: v3(1, 9, 14), l: v3(-.4, 9.6, 0), f: 36 };
   const B = { p: v3(-3.6, 10, 38), l: v3(0, 10.2, 0), f: 36 };
   camPath(ease(ramp(lt, 0, 2.2)), A, B);
+  const cr = Math.max(0, lt - 1.6); camera.position.add(v3(cr * .55, cr * .15, cr * 1.1)); camera.lookAt(v3(0, 10.2 + cr * .1, 0));
   focusOn(phone.position.clone().add(v3(0, 0, 1)), .0011, .014);
   showCue('end', ramp(lt, .9, 1.4), (1 - easeOut(ramp(lt, .9, 1.5))) * 30);
 }
