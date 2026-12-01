@@ -106,7 +106,7 @@ function card(g, t, ending) {
   g.strokeStyle = BRICK; g.lineWidth = 2; g.beginPath(); g.moveTo(CARD.x, CARD.y + 100); g.lineTo(CARD.x + CARD.w, CARD.y + 100); g.stroke();
   g.strokeStyle = "rgba(70,100,160,0.28)"; g.lineWidth = 1.2; for (let y = CARD.y + 150; y < CARD.y + CARD.h - 10; y += 75) { g.beginPath(); g.moveTo(CARD.x + 20, y + 40); g.lineTo(CARD.x + CARD.w - 20, y + 40); g.stroke(); }
   text(g, "AI 问答 · No. 0418", CARD.x + 36, CARD.y + 68, 36, SEPIA, { align: "left" });
-  text(g, "论文里的真实例子", CARD.x + CARD.w - 36, CARD.y + 68, 30, "#6A5644", { align: "right", weight: 400 });
+  text(g, ending || t > T.q4 - 0.1 ? "前三问是论文实例，末一问为示意" : "论文里的真实例子", CARD.x + CARD.w - 36, CARD.y + 68, 28, "#6A5644", { align: "right", weight: 400 });
   const qs = [QB, QB, QB], qt = [-1, T.q2, T.q3];
   for (let i = 0; i < 3; i++) {
     const s = i === 0 ? QB : typed(QB, t, qt[i]); if (!s) continue;
@@ -176,7 +176,6 @@ function plateB(g, t) {
   if (t < T.reset + 0.3) strips(g, t, CAND1, T.rise1, { width: 86, gap: 24, drop: T.reset, pick: 0, tPick: T.pick1, tFly: T.fly1, slot: S.pos[0] });
   else strips(g, t, CAND2, T.rise2, { width: 86, gap: 24, drop: T.flip, pick: 0, tPick: T.pick2, tFly: T.fly2, slot: S.pos[1] });
   axisNote(g, "下一个字的候选：越高，越可能", seg(t, T.rise1, T.rise1 + 0.4) * (1 - seg(t, T.flip, T.flip + 0.2)));
-  label(g, "不联网时", 880, 880, 38, BLUE, "#FFFBF2", { rot: 0.06, a: seg(t, 5.2, 5.5) * (1 - seg(t, T.flip, T.flip + 0.2)), font: SANS });
 }
 function plateC(g, t) {
   const m = t > T.fly3 + 0.4, d = seg(t, T.day, T.day + 0.25);
@@ -240,7 +239,7 @@ function exam(g, t) {
       text(g, "总分", c.x + 70, sy, 34, SEPIA, { weight: 400, alpha: seg(t, T.score, T.score + 0.2) });
       let v = k === 0 ? 1 : 0; if (k === 0 && t > T.rescore) v = Math.round(lerp(1, -10, eout(seg(t, T.rescore, T.rescoreEnd))));
       text(g, `${v} 分`, c.x + 250, sy + 6, 66, k === 0 && v < 0 ? BRICK : SEPIA, { alpha: seg(t, T.score, T.score + 0.2) });
-      if (k === 1) label(g, "更划算", c.x + 330, sy - 70, 30, MUST, "#3A2A1C", { rot: 0.08, a: seg(t, T.zeroWin, T.zeroWin + 0.1), slap: lerp(1.5, 1, eback(seg(t, T.zeroWin, T.zeroWin + 0.3))), font: SERIF });
+      if (k === 1) label(g, "更划算", c.x + 385, sy - 14, 30, MUST, "#3A2A1C", { rot: 0.08, a: seg(t, T.zeroWin, T.zeroWin + 0.1), slap: lerp(1.5, 1, eback(seg(t, T.zeroWin, T.zeroWin + 0.3))), font: SERIF });
     });
     g.restore();
   }
@@ -300,15 +299,15 @@ function seek(t) {
   cap("所以它说得", "一样笃定", 17.75, 20.35, t, 0.35);
   cap("那它为什么不说", "「我不知道」？", 20.6, 23.35, t, 0.4);
   cap("照这个规则", "猜，永远不吃亏", 23.6, 27.6, t, 1.6);
-  cap("换个规则", "答错扣 1 分", 28.05, 30.05, t, 0.3);
-  cap("这时最划算的是", "没把握就说不知道", 30.25, 31.85, t, 0.3);
+  cap("换个规则", "答错扣 1 分", 28.05, 29.7, t, 0.3);
+  cap("这时最划算的是", "没把握就说不知道", 29.9, 32.55, t, 0.3);
   cap("AI 为什么会瞎说？", "它在猜，而瞎猜不扣分", T.final, DUR + 1, t, 0.45, 80, 84);
   note("例子出自 Kalai 等 2025 年的论文", 1.0, 4.35, t);
   note("高低为示意 · 「字」是 token 的简化", 6.4, 12.35, t, 1520);
-  note("论文：只见过一次的事实占几成，至少就错几成", 18.0, 20.35, t);
+  note("论文：只见过一次的事实占几成，至少就错几成", 17.9, 20.5, t);
   note("主流评测大多只分对错，模型按它调优（论文）", 24.0, 27.6, t, 1520);
-  note("论文提出的改法 · 分数为示意", 28.4, 31.85, t, 1520);
-  note("示意：论文建议改评测，还没普及", 33.0, 35.4, t, 1560);
+  note("论文建议的改法 · 分数为示意", 28.4, 31.8, t, 1520);
+  note("示意：论文建议这样改评测", 33.0, 35.4, t, 1560);
   note("来源见简介", 35.6, DUR + 1, t, 1560);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   post(ctx, t);
