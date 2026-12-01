@@ -12,6 +12,14 @@
 | 其他 A / C 线新内容 | animate；huashu-art-motion 备选 |
 | 看数据、写周报 | skill `weekly-report` |
 
+**镜头与素材工具**（不替代上表的制作 skill，配合它用；来源和本地改动见 `.claude/skills/THIRD_PARTY.md`）：
+| 什么时候 | 用什么 |
+|---|---|
+| 设计开场、转场、数字揭晓、片尾、运镜这类单个镜头 | 先查 skill `video-shotcraft` 的镜头配方卡（`references/shots/`），读卡和示例源码，学缓动和时长配比，再按系列画风重做。整片不走它的宣传片流程；`publish/` 已删除，不自动发布 |
+| 声画对拍、配音效 | `video-shotcraft` 的 `references/music-beat-sync.md`、`sound-design.md` |
+| 要现成的文字动画、动态背景、光效 | skill `react-bits`：源码现取，改成按帧号驱动、去交互、固定随机种子，颜色换成系列色板 |
+| 拆参考片、复刻 / 模板化 | OpenMotion 系列 skill。**暂不连接**（用户 2026-12-01：「OpenMotion 先不连」），连接前不用 |
+
 「如果」系列已暂停，导演原则在 `archive/ruguo-director-principles.md`，只在用户明确要做特别篇时使用。
 不要每次临时挑动画 skill：按上表走，画风才能统一。
 

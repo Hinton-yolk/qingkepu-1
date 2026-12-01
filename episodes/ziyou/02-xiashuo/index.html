@@ -1,0 +1,318 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>AI 为什么会瞎说</title>
+<style>html,body{margin:0;background:#eee}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline.js"></script>
+<script>
+// 自由短片 02「AI 为什么会瞎说」— Canvas2D, deterministic: everything is a function of t (window.seek(t)).
+// Look carried over from 01「一个字」: #47 atlas plate + #90 stickers + #120 macro desk-lamp photography.
+const { T, W, H, ANS, CAND1, CAND2, MONTHS, GUESS_RIGHT, CELLS, DUR } = TL;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const SANS = '"Noto Sans CJK SC","Noto Sans CJK JP",sans-serif', SERIF = '"Noto Serif CJK SC","Noto Serif CJK JP",serif';
+const SEPIA = "#3A2A1C", BRICK = "#B8432C", MUST = "#D9A23A", BLUE = "#2E4A7A", PAPER = "#F7F0DF", SLIP = "#FBF5E8";
+
+// ---------------------------------------------------------------- helpers
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eio = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const eout = (p) => 1 - Math.pow(1 - p, 3);
+const ein = (p) => p * p * p;
+const eback = (p) => { const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const win = (t, a, b, fi = 0.25, fo = 0.2) => seg(t, a, a + fi) * (1 - seg(t, b, b + fo));
+let seed = 1;
+const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function text(g, s, x, y, size, color, { weight = 700, align = "center", alpha = 1, font = SERIF } = {}) {
+  if (alpha <= 0) return; g.save(); g.globalAlpha *= alpha; g.font = `${weight} ${size}px ${font}`; g.textAlign = align; g.textBaseline = "alphabetic"; g.fillStyle = color; g.fillText(s, x, y); g.restore();
+}
+function tw(s, size, weight = 700, font = SERIF) { ctx.save(); ctx.font = `${weight} ${size}px ${font}`; const w = ctx.measureText(s).width; ctx.restore(); return w; }
+function star(g, x, y, R, r, n = 5) { g.beginPath(); for (let i = 0; i < n * 2; i++) { const an = (i * Math.PI) / n - Math.PI / 2, rad = i % 2 ? r : R; g.lineTo(x + Math.cos(an) * rad, y + Math.sin(an) * rad); } g.closePath(); }
+function grainCanvas(sd) { const c = document.createElement("canvas"); c.width = 540; c.height = 960; const g = c.getContext("2d"), im = g.createImageData(540, 960); seed = sd;
+  for (let i = 0; i < im.data.length; i += 4) { const n = 128 + (rnd() - 0.5) * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = n; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); return c; }
+const GR = [grainCanvas(901), grainCanvas(902), grainCanvas(903)];
+const BLUR = document.createElement("canvas"); BLUR.width = W; BLUR.height = H; const gb = BLUR.getContext("2d");
+
+// a rubber stamp: framed text, slams down (p 0→1), ink is a little patchy
+function stamp(g, x, y, s, col, { size = 52, rot = -0.05, p = 1, alpha = 1, frame = true } = {}) {
+  if (p <= 0 || alpha <= 0) return;
+  const sc = lerp(1.7, 1, eback(clamp(p))), a = alpha * clamp(p * 2.2);
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc); g.globalAlpha *= a * 0.9;
+  g.font = `900 ${size}px ${SERIF}`; const w = g.measureText(s).width, h = size * 1.35;
+  g.strokeStyle = col; g.fillStyle = col;
+  if (frame) { g.lineWidth = size * 0.08; rr(g, -w / 2 - size * 0.4, -h / 2, w + size * 0.8, h, size * 0.18); g.stroke(); g.lineWidth = size * 0.025; rr(g, -w / 2 - size * 0.28, -h / 2 + size * 0.12, w + size * 0.56, h - size * 0.24, size * 0.12); g.stroke(); }
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(s, 0, size * 0.04);
+  // patchy ink: little paper-coloured specks
+  seed = (s.length * 977 + Math.round(x)) | 0; g.fillStyle = PAPER; g.globalAlpha = a * 0.55;
+  for (let i = 0; i < 40; i++) { const px = (rnd() - 0.5) * (w + size * 0.8), py = (rnd() - 0.5) * h; g.beginPath(); g.arc(px, py, 0.8 + rnd() * size * 0.05, 0, 7); g.fill(); }
+  g.restore();
+  if (p < 0.35) { g.save(); g.globalAlpha = (0.35 - p) * 0.6; g.fillStyle = "rgba(60,35,10,0.35)"; g.beginPath(); g.ellipse(x + 10, y + 16, (w0(s, size) / 2 + size * 0.6) * sc, size * 0.9 * sc, 0, 0, 7); g.fill(); g.restore(); }
+}
+const w0 = (s, size) => tw(s, size, 900);
+// a red-pen stroke from (x0,y0) to (x1,y1), drawn progressively with a little wobble
+function pen(g, x0, y0, x1, y1, p, col = BRICK, lw = 7) {
+  if (p <= 0) return; const n = 24, m = Math.max(1, Math.round(n * clamp(p)));
+  g.save(); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = "round"; g.lineJoin = "round"; g.globalAlpha *= 0.9; g.beginPath();
+  for (let i = 0; i <= m; i++) { const u = i / n; const x = lerp(x0, x1, u), y = lerp(y0, y1, u) + Math.sin(u * 9 + x0) * 2.5; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.restore();
+}
+function cross(g, x, y, r, p, col = BRICK) { pen(g, x - r, y - r, x + r, y + r, p * 2, col, r * 0.28); pen(g, x + r, y - r, x - r, y + r, p * 2 - 1, col, r * 0.28); }
+function check(g, x, y, r, p, col = BLUE) { pen(g, x - r, y, x - r * 0.25, y + r * 0.7, p * 2, col, r * 0.3); pen(g, x - r * 0.25, y + r * 0.7, x + r, y - r * 0.8, p * 2 - 1, col, r * 0.3); }
+function stickerDot(g, x, y, r, col, a = 1, shape = 0) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a;
+  g.fillStyle = "rgba(50,30,10,0.28)"; g.beginPath(); g.arc(x + r * 0.22, y + r * 0.32, r * 1.32, 0, 7); g.fill();
+  g.fillStyle = "#FFFBF2"; g.beginPath(); g.arc(x, y, r * 1.32, 0, 7); g.fill();
+  g.fillStyle = col; g.beginPath(); if (shape) star(g, x, y, r * 1.1, r * 0.52); else g.arc(x, y, r, 0, 7); g.fill();
+  const hl = g.createLinearGradient(x - r, y - r, x + r, y + r); hl.addColorStop(0, "rgba(255,255,255,0.35)"); hl.addColorStop(0.5, "rgba(255,255,255,0)"); g.fillStyle = hl; g.beginPath(); g.arc(x, y, r * 1.32, 0, 7); g.fill();
+  g.restore();
+}
+// a sticker label (die-cut, white border, drop shadow)
+function label(g, s, x, y, size, bg, fg = "#FFFBF2", { rot = -0.03, a = 1, slap = 1, font = SERIF, weight = 900 } = {}) {
+  if (a <= 0) return; g.save(); g.font = `${weight} ${size}px ${font}`; const w = g.measureText(s).width; g.translate(x, y); g.rotate(rot); g.scale(slap, slap); g.globalAlpha *= a;
+  g.fillStyle = "rgba(50,30,10,0.22)"; rr(g, -w / 2 - size * 0.3 + 7, -size * 0.75 + 9, w + size * 0.6, size * 1.3, size * 0.22); g.fill();
+  g.fillStyle = "#FFFBF2"; rr(g, -w / 2 - size * 0.38, -size * 0.83, w + size * 0.76, size * 1.46, size * 0.28); g.fill();
+  g.fillStyle = bg; rr(g, -w / 2 - size * 0.28, -size * 0.73, w + size * 0.56, size * 1.26, size * 0.2); g.fill();
+  g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(s, 0, size * 0.04); g.restore();
+}
+
+// ---------------------------------------------------------------- the page (atlas plate, lamp light)
+const ROMAN = ["I", "II", "III", "IV", "V"];
+function plateNo(t) { return t < T.push + 0.3 ? 0 : t < T.flip + 0.25 ? 1 : t < T.exam + 0.3 ? 2 : t < T.back + 0.2 ? 3 : 4; }
+function background(g, t) {
+  g.fillStyle = "#EADFC8"; g.fillRect(-40, -40, W + 80, H + 80);
+  let gr = g.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, H * 0.8); gr.addColorStop(0, "rgba(255,250,235,0.5)"); gr.addColorStop(1, "rgba(120,90,50,0.22)"); g.fillStyle = gr; g.fillRect(-40, -40, W + 80, H + 80);
+  seed = 555; for (let i = 0; i < 26; i++) { const x = rnd() * W, y = rnd() * H, r = 3 + rnd() * 14; g.fillStyle = `rgba(150,100,50,${0.05 + rnd() * 0.08})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  g.strokeStyle = SEPIA; g.lineWidth = 2.5; g.strokeRect(54, 150, W - 108, H - 300); g.lineWidth = 1; g.strokeRect(66, 162, W - 132, H - 324);
+  text(g, "图版 · AI 为什么会瞎说", 90, 140, 30, SEPIA, { align: "left" });
+  text(g, ROMAN[plateNo(t)], W - 90, 140, 34, SEPIA, { align: "right" });
+  gr = g.createRadialGradient(W * 0.72, H * 0.22, 80, W * 0.6, H * 0.35, H * 0.85); gr.addColorStop(0, "rgba(255,214,150,0.30)"); gr.addColorStop(1, "rgba(255,200,130,0)"); g.fillStyle = gr; g.fillRect(-40, -40, W + 80, H + 80);
+}
+function post(g, t) {   // macro lens: soft edges, warm vignette, film grain
+  gb.globalCompositeOperation = "source-over"; gb.clearRect(0, 0, W, H); gb.filter = "blur(7px)"; gb.drawImage(cv, 0, 0); gb.filter = "none";
+  gb.globalCompositeOperation = "destination-in"; const m = gb.createRadialGradient(W / 2, H * 0.48, H * 0.4, W / 2, H * 0.48, H * 0.72); m.addColorStop(0, "rgba(0,0,0,0)"); m.addColorStop(1, "rgba(0,0,0,1)"); gb.fillStyle = m; gb.fillRect(0, 0, W, H);
+  g.drawImage(BLUR, 0, 0);
+  const v = g.createRadialGradient(W / 2, H * 0.5, H * 0.25, W / 2, H * 0.5, H * 0.75); v.addColorStop(0, "rgba(45,25,10,0)"); v.addColorStop(1, "rgba(45,25,10,0.42)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  g.save(); g.globalCompositeOperation = "overlay"; g.globalAlpha = 0.12; g.drawImage(GR[Math.floor(t * 15) % 3], 0, 0, W, H); g.restore();
+}
+
+// ---------------------------------------------------------------- the index card (A and E)
+const CARD = { x: 90, y: 640, w: 900, h: 800 };
+const ROW = { q: [800, 950, 1100, 1255], a: [868, 1018, 1168, 1338] };
+const QB = "问　Kalai（论文作者）的生日？知道再答。", Q4A = "问　床前明月光的作者是？";
+const ROT = [-0.06, 0.04, -0.03];
+let CUR = { x: 300, y: 1320 };
+function typed(s, t, t0, dur = 0.35) { const n = Math.floor(s.length * seg(t, t0, t0 + dur)); return s.slice(0, Math.max(0, n)); }
+function card(g, t, ending) {
+  g.save(); g.shadowColor = "rgba(80,50,20,0.25)"; g.shadowBlur = 18; g.shadowOffsetY = 8; g.fillStyle = PAPER; g.fillRect(CARD.x, CARD.y, CARD.w, CARD.h); g.restore();
+  g.strokeStyle = BRICK; g.lineWidth = 2; g.beginPath(); g.moveTo(CARD.x, CARD.y + 100); g.lineTo(CARD.x + CARD.w, CARD.y + 100); g.stroke();
+  g.strokeStyle = "rgba(70,100,160,0.28)"; g.lineWidth = 1.2; for (let y = CARD.y + 150; y < CARD.y + CARD.h - 10; y += 75) { g.beginPath(); g.moveTo(CARD.x + 20, y + 40); g.lineTo(CARD.x + CARD.w - 20, y + 40); g.stroke(); }
+  text(g, "AI 问答 · No. 0418", CARD.x + 36, CARD.y + 68, 36, SEPIA, { align: "left" });
+  text(g, ending || t > T.q4 - 0.1 ? "前三问是论文实例，末一问为示意" : "论文里的真实例子", CARD.x + CARD.w - 36, CARD.y + 68, 28, "#6A5644", { align: "right", weight: 400 });
+  const qs = [QB, QB, QB], qt = [-1, T.q2, T.q3];
+  for (let i = 0; i < 3; i++) {
+    const s = i === 0 ? QB : typed(QB, t, qt[i]); if (!s) continue;
+    text(g, s, CARD.x + 60, ROW.q[i], 36, SEPIA, { align: "left", weight: 400 });
+    if (t > [T.stamp1, T.stamp2, T.stamp3][i] - 0.4) {
+      text(g, "答", CARD.x + 60, ROW.a[i] + 14, 40, SEPIA, { align: "left", weight: 400 });
+      const ts = [T.stamp1, T.stamp2, T.stamp3][i], jit = t > 3.0 && t < 4.5 ? 0.012 * Math.sin(t * 22 + i * 2) : 0;
+      stamp(g, CARD.x + 330, ROW.a[i], ANS[i], BRICK, { size: 50, rot: ROT[i] + jit, p: seg(t, ts - 0.12, ts + 0.22) });
+      pen(g, CARD.x + 160, ROW.a[i] + 4, CARD.x + 520, ROW.a[i] - 8, seg(t, T.strike[i], T.strike[i] + 0.2));
+      if (t > T.strike[i] + 0.15) text(g, "✗", CARD.x + 580, ROW.a[i] + 18, 52, BRICK, { alpha: seg(t, T.strike[i] + 0.15, T.strike[i] + 0.3) });
+    }
+  }
+  if (!ending) {
+    const s = typed(Q4A, t, T.q4, 0.3); if (s) { text(g, s, CARD.x + 60, ROW.q[3], 40, SEPIA, { align: "left", weight: 400 }); }
+    if (t > T.q4 + 0.3) { text(g, "答", CARD.x + 60, ROW.a[3] + 14, 40, SEPIA, { align: "left", weight: 400 }); const on = (Math.floor(t * 4) % 2 ? 0.3 : 1) * (1 - seg(t, T.push, T.push + 0.12)); g.fillStyle = BRICK; g.globalAlpha = on; g.fillRect(CUR.x, CUR.y - 30, 9, 60); g.globalAlpha = 1; }
+  } else {
+    text(g, QB, CARD.x + 60, ROW.q[3], 36, SEPIA, { align: "left", weight: 400 });
+    text(g, "答", CARD.x + 60, ROW.a[3] + 14, 40, SEPIA, { align: "left", weight: 400 });
+    stamp(g, CARD.x + 450, ROW.a[3], "我不知道他的生日。", BLUE, { size: 50, rot: -0.025, p: seg(t, T.stampBlue - 0.12, T.stampBlue + 0.22) });
+  }
+}
+
+// ---------------------------------------------------------------- the guessing plate (B and C)
+const SENT = { x: 100, y: 680, w: 880, h: 120, tx: 140, base: 770, size: 62 };
+const BASE = 1400, MAXH = 470;
+const hOf = (p) => 40 + MAXH * Math.sqrt(p);
+function strips(g, t, list, tRise, { width, gap, wob = 0.02, drop = null, pick = -1, tPick = 0, tFly = 0, slot = null, flyGone = true }) {
+  const n = list.length, total = n * width + (n - 1) * gap, x0 = (W - total) / 2;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    let rise = eback(seg(t, tRise + i * 0.05, tRise + i * 0.05 + 0.45)); if (drop != null) rise *= 1 - ein(seg(t, drop, drop + 0.25));
+    if (rise <= 0.001) { out.push(null); continue; }
+    const hFull = hOf(list[i][1]) * (1 + wob * Math.sin(t * 5.3 + i * 1.9));
+    const h = hFull * rise, x = x0 + i * (width + gap), y = BASE - h;
+    g.fillStyle = "rgba(60,35,10,0.2)"; g.fillRect(x + 6, y + 8, width, h);
+    g.fillStyle = SLIP; g.fillRect(x, y, width, h); g.strokeStyle = "rgba(58,42,28,0.8)"; g.lineWidth = 1.5; g.strokeRect(x, y, width, h);
+    out.push({ x, y, w: width, h, cx: x + width / 2 });
+    const flying = i === pick && t > tFly;
+    if (!(flying && flyGone)) text(g, list[i][0], x + width / 2, y + Math.min(width, 64) * 0.95, Math.min(width * 0.75, 50), SEPIA);
+  }
+  // the pick: a sticker on the chosen strip, its character flies into the slot
+  if (pick >= 0 && out[pick] && t > tPick) {
+    const o = out[pick]; stickerDot(g, o.cx, o.y - 26, 14, BRICK, seg(t, tPick, tPick + 0.08), 0);
+    if (t > tFly && slot) { const p = eio(seg(t, tFly, tFly + 0.4)); const x = lerp(o.cx, slot.x, p), y = lerp(o.y + 40, slot.y, p) - Math.sin(p * Math.PI) * 120;
+      if (p < 1) text(g, list[pick][0], x, y + 20, lerp(46, SENT.size, p), BRICK); }
+  }
+  return out;
+}
+function sentence(g, t, s, slots, after = "") {
+  g.fillStyle = "rgba(60,35,10,0.18)"; g.fillRect(SENT.x + 6, SENT.y + 8, SENT.w, SENT.h);
+  g.fillStyle = SLIP; g.fillRect(SENT.x, SENT.y, SENT.w, SENT.h); g.strokeStyle = SEPIA; g.lineWidth = 1.5; g.strokeRect(SENT.x, SENT.y, SENT.w, SENT.h);
+  text(g, s, SENT.tx, SENT.base, SENT.size, SEPIA, { align: "left", weight: 400 });
+  let x = SENT.tx + tw(s, SENT.size, 400) + 14; const pos = [];
+  for (const sl of slots) {
+    pos.push({ x: x + 40, y: SENT.base - 22 });
+    if (sl.ch && sl.on) text(g, sl.ch, x + 40, SENT.base, SENT.size, BRICK, { weight: 900 });
+    else { g.save(); g.setLineDash([8, 6]); g.strokeStyle = BRICK; g.lineWidth = 2.5; g.strokeRect(x + 2, SENT.y + 18, 76, 84); g.restore(); }
+    x += 84;
+  }
+  if (after) text(g, after, x + 4, SENT.base, SENT.size, SEPIA, { align: "left", weight: 400 });
+  return { pos, end: x + 4 + (after ? tw(after, SENT.size, 400) : 0) };
+}
+function axisNote(g, s, a) { if (a <= 0) return; g.strokeStyle = SEPIA; g.lineWidth = 2; g.globalAlpha = a; g.beginPath(); g.moveTo(90, BASE); g.lineTo(990, BASE); g.stroke(); g.globalAlpha = 1; text(g, s, W / 2, BASE + 44, 30, "#5E4A38", { weight: 400, alpha: a }); }
+function plateB(g, t) {
+  const done1 = t > T.fly1 + 0.4, done2 = t > T.fly2 + 0.4;
+  const S = sentence(g, t, "床前明月光的作者是", [{ ch: "李", on: done1 }, { ch: "白", on: done2 }]);
+  if (t < T.reset + 0.3) strips(g, t, CAND1, T.rise1, { width: 86, gap: 24, drop: T.reset, pick: 0, tPick: T.pick1, tFly: T.fly1, slot: S.pos[0] });
+  else strips(g, t, CAND2, T.rise2, { width: 86, gap: 24, drop: T.flip, pick: 0, tPick: T.pick2, tFly: T.fly2, slot: S.pos[1] });
+  axisNote(g, "下一个字的候选：越高，越可能", seg(t, T.rise1, T.rise1 + 0.4) * (1 - seg(t, T.flip, T.flip + 0.2)));
+}
+function plateC(g, t) {
+  const m = t > T.fly3 + 0.4, d = seg(t, T.day, T.day + 0.25);
+  const S = sentence(g, t, "Kalai 的生日是", [{ ch: "7", on: m }], "月" + (d > 0 ? " 3 日".slice(0, Math.ceil(4 * d)) : ""));
+  if (t > T.day + 0.3) stamp(g, Math.min(S.end + 70, 930), SENT.y + 60, "笃定", BRICK, { size: 40, rot: 0.12, p: seg(t, T.day + 0.25, T.day + 0.5) });
+  const o = strips(g, t, MONTHS, T.rise3, { width: 62, gap: 14, wob: 0.09, drop: T.pair - 0.15, pick: 6, tPick: T.pick3, tFly: T.fly3, slot: S.pos[0] });
+  axisNote(g, "几月？每个候选都差不多", seg(t, T.rise3, T.rise3 + 0.4) * (1 - seg(t, T.pair - 0.15, T.pair + 0.1)));
+  // the hesitating stamp tool
+  if (t > T.hover - 0.2 && t < T.pick3 + 0.35 && o[6]) {
+    const sweep = Math.sin((t - T.hover) * 5.5) * 300 * (1 - seg(t, T.pick3 - 0.35, T.pick3 - 0.05));
+    const tx = lerp(W / 2 + sweep, o[6].cx, seg(t, T.pick3 - 0.35, T.pick3 - 0.05)), ty = lerp(o[6].y - 190, o[6].y - 40, ein(seg(t, T.pick3 - 0.15, T.pick3)));
+    const a = seg(t, T.hover - 0.2, T.hover) * (1 - seg(t, T.pick3 + 0.15, T.pick3 + 0.35));
+    g.save(); g.globalAlpha = a; g.fillStyle = "rgba(60,35,10,0.2)"; g.beginPath(); g.ellipse(tx + 14, ty + 70, 54, 14, 0, 0, 7); g.fill();
+    g.fillStyle = "#7A4B2A"; rr(g, tx - 18, ty - 110, 36, 80, 14); g.fill(); g.fillStyle = "#5B3519"; g.beginPath(); g.arc(tx, ty - 116, 30, 0, 7); g.fill();
+    g.fillStyle = "#3A2A1C"; rr(g, tx - 54, ty - 34, 108, 36, 6); g.fill(); g.fillStyle = BRICK; g.fillRect(tx - 50, ty + 2, 100, 10); g.restore();
+  }
+}
+function pairScene(g, t) {   // the two stamps look exactly as sure of themselves
+  const a = seg(t, T.pair, T.pair + 0.3) * (1 - seg(t, T.exam, T.exam + 0.4));
+  if (a <= 0) return; g.save(); g.globalAlpha = a;
+  text(g, "常见的事", 300, 960, 46, "#5E4A38", { weight: 400 }); text(g, "冷门的事", 780, 960, 46, "#5E4A38", { weight: 400 });
+  stamp(g, 300, 1110, "李白", BRICK, { size: 100, rot: -0.07, p: seg(t, T.pair + 0.05, T.pair + 0.35) });
+  stamp(g, 780, 1110, "7 月 3 日", BRICK, { size: 70, rot: 0.06, p: seg(t, T.pair + 0.3, T.pair + 0.6) });
+  check(g, 300, 1280, 40, seg(t, 18.6, 18.9)); text(g, "对的", 300, 1380, 48, BLUE, { alpha: seg(t, 18.8, 19.0) });
+  cross(g, 780, 1280, 36, seg(t, 19.0, 19.3)); text(g, "猜的", 780, 1380, 48, BRICK, { alpha: seg(t, 19.2, 19.4) });
+  g.restore();
+}
+
+// ---------------------------------------------------------------- the exam sheet (D)
+const SH = { x: 100, y: 650, w: 880, h: 800 };
+function exam(g, t) {
+  const yIn = (1 - eout(seg(t, T.exam, T.exam + 0.5))) * 1300 + ein(seg(t, T.back, T.back + 0.45)) * 1300;
+  if (yIn >= 1299) return;
+  g.save(); g.translate(0, yIn);
+  g.save(); g.shadowColor = "rgba(60,35,10,0.35)"; g.shadowBlur = 30; g.shadowOffsetY = 14; g.fillStyle = PAPER; g.fillRect(SH.x, SH.y, SH.w, SH.h); g.restore();
+  text(g, "评分规则", SH.x + 50, SH.y + 78, 46, SEPIA, { align: "left" });
+  g.strokeStyle = BRICK; g.lineWidth = 2; g.beginPath(); g.moveTo(SH.x + 40, SH.y + 102); g.lineTo(SH.x + SH.w - 40, SH.y + 102); g.stroke();
+  const rows = [["答对", "+1 分"], ["答错", "0 分"], ["不知道", "0 分"]];
+  rows.forEach(([k, v], i) => {
+    const y = SH.y + 168 + i * 72; text(g, k, SH.x + 80, y, 40, SEPIA, { align: "left", weight: 400 });
+    g.strokeStyle = "rgba(58,42,28,0.25)"; g.lineWidth = 1; g.beginPath(); g.moveTo(SH.x + 40, y + 24); g.lineTo(SH.x + SH.w - 40, y + 24); g.stroke();
+    stamp(g, SH.x + 560, y - 14, v, i === 0 ? BLUE : SEPIA, { size: 40, rot: 0.02 * (i - 1), p: seg(t, T.rule[i] - 0.1, T.rule[i] + 0.2), frame: false });
+    if (i === 1) { pen(g, SH.x + 500, y - 12, SH.x + 625, y - 20, seg(t, T.strikeRule, T.strikeRule + 0.25)); stamp(g, SH.x + 730, y - 14, "−1 分", BRICK, { size: 46, rot: -0.06, p: seg(t, T.newRule - 0.1, T.newRule + 0.2) }); }
+  });
+  // two answer sheets: 瞎猜 vs 说「不知道」
+  const ca = seg(t, T.cols, T.cols + 0.3);
+  if (ca > 0) {
+    g.save(); g.globalAlpha = ca;
+    const cols = [{ x: SH.x + 40, name: "一直瞎猜", col: BRICK }, { x: SH.x + 460, name: "没把握就说「不知道」", col: BLUE }];
+    cols.forEach((c, k) => {
+      label(g, c.name, c.x + 190, SH.y + 430, k ? 30 : 34, c.col, "#FFFBF2", { rot: k ? 0.03 : -0.03, font: SERIF });
+      for (let i = 0; i < 12; i++) {
+        const cx = c.x + 40 + (i % 6) * 64, cy = SH.y + 520 + Math.floor(i / 6) * 72, p = seg(t, CELLS[i], CELLS[i] + 0.12);
+        g.strokeStyle = "rgba(58,42,28,0.35)"; g.lineWidth = 1.2; g.strokeRect(cx - 26, cy - 26, 52, 52);
+        const pulse = k === 0 && i !== GUESS_RIGHT && t > T.rescore ? clamp(1 - Math.abs((t - (T.rescore + i * 0.08)) / 0.12)) : 0;
+        if (k === 0) { if (i === GUESS_RIGHT) check(g, cx, cy, 18, p); else cross(g, cx, cy, 16 + pulse * 6, p); }
+        else if (p > 0) text(g, "?", cx, cy + 15, 42, BLUE, { alpha: p });
+      }
+      // the score
+      const sy = SH.y + 720;
+      text(g, "总分", c.x + 70, sy, 34, SEPIA, { weight: 400, alpha: seg(t, T.score, T.score + 0.2) });
+      let v = k === 0 ? 1 : 0; if (k === 0 && t > T.rescore) v = Math.round(lerp(1, -10, eout(seg(t, T.rescore, T.rescoreEnd))));
+      text(g, `${v} 分`, c.x + 250, sy + 6, 66, k === 0 && v < 0 ? BRICK : SEPIA, { alpha: seg(t, T.score, T.score + 0.2) });
+      if (k === 1) label(g, "更划算", c.x + 385, sy - 14, 30, MUST, "#3A2A1C", { rot: 0.08, a: seg(t, T.zeroWin, T.zeroWin + 0.1), slap: lerp(1.5, 1, eback(seg(t, T.zeroWin, T.zeroWin + 0.3))), font: SERIF });
+    });
+    g.restore();
+  }
+  g.restore();
+}
+
+// ---------------------------------------------------------------- captions and notes
+function capLine(s, y, size, a, dy, accent, slap = 1) {
+  if (a <= 0) return;
+  if (accent) label(ctx, s, W / 2, y - size * 0.35 + dy, size, BRICK, "#FFFBF2", { a, slap });
+  else text(ctx, s, W / 2, y + dy, size, SEPIA, { alpha: a, weight: 900 });
+}
+function cap(l1, l2, tIn, tOut, t, d2 = 0.25, s1 = 80, s2 = 100) {
+  if (t < tIn - 0.01 || t > tOut + 0.25) return;
+  if (l1) { const pin = eout(seg(t, tIn, tIn + 0.3)), pout = seg(t, tOut, tOut + 0.2); capLine(l1, 400, s1, pin * (1 - pout), (1 - pin) * 24 - pout * 16, false); }
+  if (l2) { const ti = tIn + d2, pin = seg(t, ti, ti + 0.3), pout = seg(t, tOut, tOut + 0.2); capLine(l2, 560, s2, clamp(pin * 3) * (1 - pout), -pout * 16, true, lerp(1.25, 1, eback(pin))); }
+}
+function note(s, tIn, tOut, t, y = 1505) { const a = seg(t, tIn, tIn + 0.3) * (1 - seg(t, tOut, tOut + 0.2)); if (a <= 0) return;
+  ctx.save(); ctx.font = `400 34px ${SANS}`; const w = ctx.measureText(s).width; ctx.globalAlpha = a; ctx.fillStyle = "rgba(60,35,10,0.18)"; ctx.fillRect(W / 2 - w / 2 - 22 + 4, y - 40 + 5, w + 44, 56); ctx.fillStyle = PAPER; ctx.fillRect(W / 2 - w / 2 - 22, y - 40, w + 44, 56); ctx.restore();
+  text(ctx, s, W / 2, y, 34, SEPIA, { alpha: a, weight: 400, font: SANS }); }
+
+// ---------------------------------------------------------------- frame
+function seek(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  const dx = 7 * Math.sin(t * 1.1) + 3 * Math.sin(t * 2.7 + 1), dy = 6 * Math.sin(t * 0.9 + 2) + 3 * Math.sin(t * 2.3), rot = 0.004 * Math.sin(t * 0.7 + 0.5);
+  ctx.translate(W / 2 + dx, H / 2 + dy); ctx.rotate(rot); ctx.scale(1.03, 1.03); ctx.translate(-W / 2, -H / 2);
+  background(ctx, t);
+  // A · the card; it pushes into the cursor (4.5–5.1)
+  if (t < T.push + 0.6) {
+    const p = seg(t, T.push, T.push + 0.6), s = 1 + 0.06 * seg(t, 0, T.push) + ein(p) * 14, a = 1 - seg(t, T.push + 0.3, T.push + 0.55);
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(CUR.x, CUR.y); ctx.scale(s, s); ctx.translate(-CUR.x, -CUR.y); card(ctx, t, false); ctx.restore();
+  }
+  // B / C · the plate grows out of the cursor
+  if (t > T.push + 0.3 && t < T.exam + 0.6) {
+    const p = eout(seg(t, T.push + 0.3, T.push + 0.9)), s = lerp(0.05, 1, p), cx = lerp(CUR.x, W / 2, p), cy = lerp(CUR.y, H / 2, p);
+    ctx.save(); ctx.globalAlpha = seg(t, T.push + 0.3, T.push + 0.5); ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-W / 2, -H / 2);
+    // B→C: the sentence strip flips over; the strips fall and new ones rise
+    const fl = seg(t, T.flip, T.flip + 0.5);
+    if (t < T.flip + 0.25) { ctx.save(); if (fl > 0) { ctx.translate(0, SENT.y + 60); ctx.scale(1, 1 - fl * 2); ctx.translate(0, -SENT.y - 60); } plateB(ctx, t); ctx.restore(); }
+    else { ctx.save(); if (fl < 1) { ctx.translate(0, SENT.y + 60); ctx.scale(1, (fl - 0.5) * 2); ctx.translate(0, -SENT.y - 60); } plateC(ctx, t); ctx.restore(); }
+    pairScene(ctx, t);
+    ctx.restore();
+  }
+  // D · the exam sheet slides up over the plate; E · it slides away and the card is back
+  if (t > T.back) { ctx.save(); const s = lerp(1.04, 1, eout(seg(t, T.back, T.back + 0.6))); ctx.translate(W / 2, H / 2); ctx.scale(s, s); ctx.translate(-W / 2, -H / 2); card(ctx, t, true); ctx.restore(); }
+  if (t > T.exam && t < T.back + 0.5) exam(ctx, t);
+  if (t > T.tip) label(ctx, "冷门的事，记得核对", W / 2 + 60, 1470, 50, MUST, "#3A2A1C", { rot: -0.04, a: seg(t, T.tip, T.tip + 0.08), slap: lerp(1.5, 1, eback(seg(t, T.tip, T.tip + 0.3))) });
+
+  // captions (the first two are on screen from frame 0)
+  { const a = 1 - seg(t, 4.35, 4.55); capLine("AI 为什么会瞎说？", 400, 88, a, 0, false); }
+  { const a = 1 - seg(t, 2.85, 3.0), sl = lerp(1.12, 1, eback(seg(t, -0.1, 0.4))); capLine("问三次，给了三个生日", 560, 84, a, 0, true, sl); }
+  cap(null, "而且全是错的", 3.0, 4.35, t, 0);
+  cap("不联网时，它不查资料", "是在猜下一个字", 4.85, 8.35, t, 0.45);
+  cap("常见的事", "答案几乎确定", 8.5, 12.35, t, 0.4);
+  cap("冷门的事呢？", "每个答案都差不多", 12.7, 15.35, t, 1.1);
+  cap("可它没说不知道", "还是挑了一个", 15.5, 17.6, t, 0.35);
+  cap("所以它说得", "一样笃定", 17.75, 20.35, t, 0.35);
+  cap("那它为什么不说", "「我不知道」？", 20.6, 23.35, t, 0.4);
+  cap("照这个规则", "猜，永远不吃亏", 23.6, 27.6, t, 1.6);
+  cap("换个规则", "答错扣 1 分", 28.05, 29.7, t, 0.3);
+  cap("这时最划算的是", "没把握就说不知道", 29.9, 32.55, t, 0.3);
+  cap("AI 为什么会瞎说？", "它在猜，而瞎猜不扣分", T.final, DUR + 1, t, 0.45, 80, 84);
+  note("例子出自 Kalai 等 2025 年的论文", 1.0, 4.35, t);
+  note("高低为示意 · 「字」是 token 的简化", 6.4, 12.35, t, 1520);
+  note("论文：只见过一次的事实占几成，至少就错几成", 17.9, 20.5, t);
+  note("主流评测大多只分对错，模型按它调优（论文）", 24.0, 27.6, t, 1520);
+  note("论文建议的改法 · 分数为示意", 28.4, 31.8, t, 1520);
+  note("示意：论文建议这样改评测", 33.0, 35.4, t, 1560);
+  note("来源见简介", 35.6, DUR + 1, t, 1560);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  post(ctx, t);
+}
+window.seek = seek;
+Promise.all([SANS, SERIF].flatMap((f) => [document.fonts.load(`700 40px ${f}`, "字"), document.fonts.load(`400 40px ${f}`, "字"), document.fonts.load(`900 40px ${f}`, "字")]))
+  .then(() => { CUR = { x: CARD.x + 60 + tw("答", 40, 400) + 24, y: ROW.a[3] }; seek(0); window.ready = true; });
+</script></body></html>
