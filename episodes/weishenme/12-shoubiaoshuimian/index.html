@@ -429,7 +429,7 @@ function sceneWatch(t) {
   if (t >= T.chip && t < T.night) { const k = E.p3out(prog(t, T.chip, T.chip + 0.35)); leader(250, 676, chip[0] - 40, chip[1] - 30, k); label(COPY.accel, 110, 662, t, T.chip, T.night, { size: 44 }); }
   label(COPY.demo, 110, 1180, t, T.xray + 0.3, T.night, { size: 44, weight: 400 });
   if (t >= T.led && t < T.night) { const k = E.p3out(prog(t, T.led, T.led + 0.35)); leader(860, 1150, led[0] + 70, led[1] + 10, k); label(COPY.ledNote, 1000, 1180, t, T.led, T.night, { size: 44, align: "right" }); }
-  label(COPY.someOnly, 1000, 662, t, T.pulse + 0.3, T.night, { size: 44, weight: 400, align: "right" });
+  label(COPY.someOnly, 1010, 648, t, T.pulse + 0.3, T.night, { size: 44, weight: 400, align: "right" });
 }
 
 // ================================================================ scene D: one night on one card — 动作 / 心跳·呼吸 / 阶梯图
