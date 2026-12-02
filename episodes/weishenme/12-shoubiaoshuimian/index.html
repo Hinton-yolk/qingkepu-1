@@ -303,6 +303,7 @@ function week(t) {
 // the head: drawn from the user's reference (assets/people/ref-head.webp → tools/trace_people.py → people.js), not pasted.
 // (x, y) = where the image point HEAD_AT lands; s = screen px per image px
 const HD = window.HEAD, HEAD_AT = [700, 430];
+const SKIN2 = [[0, "#F1D6B6"], [0.55, "#EBCBA5"], [1, "#DDB28A"]];   // the people from the references: the series skin tone, a soft top-left light
 function polysPath(list) { ctx.beginPath(); for (const pg of list) pg.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); }
 function polyPath(pg) { polysPath([pg]); ctx.closePath(); }
 function drawHead(x, y, s) {
@@ -310,11 +311,10 @@ function drawHead(x, y, s) {
   // pillow under the cheek and the shoulder
   glass(() => { ctx.beginPath(); ctx.ellipse(760, 900, 1050, 150, -0.02, 0, TAU); }, { tint: 0.62, rim: 4 });
   // skin (the whole figure first), then its soft shade and light
-  const g = ctx.createLinearGradient(300, 200, 1100, 850); for (const [o, c] of SKIN_STOPS) g.addColorStop(o, c);
+  const g = ctx.createLinearGradient(300, 200, 1100, 850); for (const [o, c] of SKIN2) g.addColorStop(o, c);
   polyPath(HD.outline); ctx.fillStyle = g; ctx.fill();
   ctx.save(); polyPath(HD.outline); ctx.clip();
-  ctx.filter = "blur(6px)"; for (const pg of HD.skinShade) { polyPath(pg); ctx.fillStyle = "rgba(196,140,100,0.32)"; ctx.fill(); } for (const pg of HD.skinShade2) { polyPath(pg); ctx.fillStyle = "rgba(170,110,74,0.28)"; ctx.fill(); }
-  for (const pg of HD.skinLight) { polyPath(pg); ctx.fillStyle = "rgba(255,246,236,0.45)"; ctx.fill(); } ctx.filter = "none";
+  ctx.filter = "blur(22px)"; for (const pg of HD.skinShade) { polyPath(pg); ctx.fillStyle = "rgba(196,140,100,0.26)"; ctx.fill(); } for (const pg of HD.skinShade2) { polyPath(pg); ctx.fillStyle = "rgba(170,110,74,0.2)"; ctx.fill(); } ctx.filter = "none";
   // the tee
   polyPath(HD.shirt); const gs = ctx.createLinearGradient(1100, 560, 1600, 850); gs.addColorStop(0, "#B9B3A1"); gs.addColorStop(1, "#9F9985"); ctx.fillStyle = gs; ctx.fill();
   ctx.filter = "blur(8px)"; for (const pg of HD.shirtShade) { polyPath(pg); ctx.fillStyle = "rgba(80,76,60,0.22)"; ctx.fill(); } ctx.filter = "none";
@@ -322,10 +322,10 @@ function drawHead(x, y, s) {
   polyPath(HD.hair); const gh = ctx.createLinearGradient(400, 40, 1100, 560); gh.addColorStop(0, "#3A2C26"); gh.addColorStop(1, "#231A16"); ctx.fillStyle = gh; ctx.fill();
   ctx.filter = "blur(14px)"; for (const pg of HD.hairLight) { polyPath(pg); ctx.fillStyle = "rgba(120,92,78,0.35)"; ctx.fill(); } ctx.filter = "none";
   // the features: closed eye, brow, ear folds, nostril, lips (traced edges, filled as thin strokes)
-  for (const pg of HD.lines) { polyPath(pg); ctx.fillStyle = "rgba(120,72,48,0.55)"; ctx.fill(); }
+  for (const pg of HD.lines) { polyPath(pg); ctx.fillStyle = "rgba(168,108,78,0.42)"; ctx.fill(); }
   ctx.lineCap = "round"; ctx.strokeStyle = "rgba(70,44,34,0.85)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(386, 466); ctx.quadraticCurveTo(414, 482, 446, 452); ctx.stroke();   // the closed eye, as in the reference
   ctx.restore();
-  polyPath(HD.outline); ctx.strokeStyle = "rgba(120,78,44,0.45)"; ctx.lineWidth = 2.4 / s; ctx.stroke();
+  polyPath(HD.outline); ctx.strokeStyle = "rgba(176,120,84,0.4)"; ctx.lineWidth = 2.4 / s; ctx.stroke();
   ctx.restore();
 }
 // electrodes (image px of the reference): forehead, top of the head ×2, back of the head, by the eye, on the chin
@@ -335,7 +335,7 @@ function electrodes(x, y, s, k) {
   ELEC.forEach((p, i) => {
     const ki = E.p3out(prog(k, i * 0.1, i * 0.1 + 0.4)); if (ki <= 0) return;
     ctx.save(); ctx.globalAlpha *= ki;
-    ctx.strokeStyle = "rgba(40,44,54,0.7)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(p[0], p[1]); if (i === 5) ctx.bezierCurveTo(p[0] + 260, p[1] + 60, 1250, 800, 1900, 640); else if (i === 4) ctx.bezierCurveTo(p[0] + 20, p[1] - 260, 900, -120, 1900, 40); else ctx.bezierCurveTo(p[0] + 120, p[1] - 160, 1300, -60 + i * 40, 1900, -20 + i * 36); ctx.lineWidth = 5; ctx.stroke();
+    ctx.strokeStyle = "rgba(40,44,54,0.7)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(p[0], p[1]); if (i === 5) ctx.bezierCurveTo(p[0] + 260, p[1] + 60, 1250, 800, 1900, 640); else if (i === 4) ctx.bezierCurveTo(p[0] + 220, p[1] + 110, 880, 560, 1900, 420); else ctx.bezierCurveTo(p[0] + 120, p[1] - 160, 1300, -60 + i * 40, 1900, -20 + i * 36); ctx.lineWidth = 5; ctx.stroke();
     ctx.beginPath(); ctx.arc(p[0], p[1], 30, 0, TAU); ctx.fillStyle = "rgba(250,250,252,0.95)"; ctx.fill(); ctx.strokeStyle = "rgba(90,96,110,0.9)"; ctx.lineWidth = 6; ctx.stroke();
     ctx.beginPath(); ctx.arc(p[0], p[1], 12, 0, TAU); ctx.fillStyle = "rgba(160,166,176,1)"; ctx.fill(); ctx.restore();
   });
@@ -575,19 +575,18 @@ function sceneCompare(t) {
 const PH_ = window.PHONEHAND;
 function drawPhoneHand(t) {
   const H_ = PH_, [px, py, pw, ph, pr] = H_.phone;
-  const g = ctx.createLinearGradient(600, 300, 1300, 1000); for (const [o, c] of SKIN_STOPS) g.addColorStop(o, c);
+  // the screen's glow lights the air around the phone (drawn first: it must not wash out the skin)
+  const glow = ctx.createRadialGradient(px + pw / 2, py + ph / 2, 0, px + pw / 2, py + ph / 2, 420); glow.addColorStop(0, "rgba(200,220,255,0.5)"); glow.addColorStop(1, "rgba(200,220,255,0)"); ctx.fillStyle = glow; ctx.fillRect(px - 300, py - 300, pw + 600, ph + 600);
+  const g = ctx.createLinearGradient(450, 150, 1300, 1000); for (const [o, c] of SKIN2) g.addColorStop(o, c);
   polysPath(H_.outline); ctx.fillStyle = g; ctx.fill();
-  ctx.save(); polysPath(H_.outline); ctx.clip(); ctx.filter = "blur(5px)";
-  for (const pg of H_.shade1) { polyPath(pg); ctx.fillStyle = "rgba(196,140,100,0.3)"; ctx.fill(); } for (const pg of H_.shade2) { polyPath(pg); ctx.fillStyle = "rgba(170,110,74,0.28)"; ctx.fill(); }
-  for (const pg of H_.light) { polyPath(pg); ctx.fillStyle = "rgba(255,246,236,0.45)"; ctx.fill(); } ctx.filter = "none";
-  for (const pg of H_.crease) { polyPath(pg); ctx.fillStyle = "rgba(140,90,60,0.45)"; ctx.fill(); }
+  ctx.save(); polysPath(H_.outline); ctx.clip(); ctx.filter = "blur(16px)";
+  for (const pg of H_.shade1) { polyPath(pg); ctx.fillStyle = "rgba(196,140,100,0.3)"; ctx.fill(); } for (const pg of H_.shade2) { polyPath(pg); ctx.fillStyle = "rgba(170,110,74,0.24)"; ctx.fill(); } ctx.filter = "none";
   // the watch on this wrist (it is the one doing the recording)
   ctx.save(); ctx.translate(905, 660); ctx.rotate(0.72); ctx.fillStyle = "rgba(70,78,92,0.9)"; ctx.fillRect(-36, -130, 72, 260); ctx.restore();
   ctx.restore();
-  polysPath(H_.outline); ctx.strokeStyle = "rgba(120,78,44,0.5)"; ctx.lineWidth = 3; ctx.stroke();
+  polysPath(H_.outline); ctx.strokeStyle = "rgba(176,120,84,0.45)"; ctx.lineWidth = 3; ctx.stroke();
   ctx.save(); ctx.translate(905, 660); ctx.rotate(0.72); glass(() => { ctx.beginPath(); ctx.roundRect(-52, -62, 104, 124, 28); }, { tint: 0.4, rim: 3 }); ctx.beginPath(); ctx.roundRect(-42, -52, 84, 104, 20); ctx.fillStyle = C.screen; ctx.fill(); ctx.restore();
   // the phone, its screen lit
-  const glow = ctx.createRadialGradient(px + pw / 2, py + ph / 2, 0, px + pw / 2, py + ph / 2, 420); glow.addColorStop(0, "rgba(200,220,255,0.5)"); glow.addColorStop(1, "rgba(200,220,255,0)"); ctx.fillStyle = glow; ctx.fillRect(px - 300, py - 300, pw + 600, ph + 600);
   glass(() => { ctx.beginPath(); ctx.roundRect(px, py, pw, ph, pr); }, { tint: 0.4, rim: 4 });
   ctx.save(); ctx.beginPath(); ctx.roundRect(px + 12, py + 12, pw - 24, ph - 24, pr - 10); ctx.fillStyle = "rgba(236,242,255,0.96)"; ctx.fill(); ctx.clip();
   const sc = (t * 90) % 90; ctx.fillStyle = "rgba(120,140,190,0.45)"; for (let i = -1; i < 6; i++) { const yy = py + 30 + i * 90 - sc; ctx.beginPath(); ctx.roundRect(px + 30, yy, pw - 60, 60, 12); ctx.fill(); }
@@ -600,8 +599,8 @@ function phoneInset(t, a) {
   ctx.translate(x, y); ctx.scale(0.78, 0.78); ctx.translate(-x, -y);
   glass(() => { ctx.beginPath(); ctx.roundRect(x - 210, y - 200, 420, 420, 40); }, { tint: 0.62, rim: 2.4 });
   ctx.beginPath(); ctx.roundRect(x - 210, y - 200, 420, 420, 40); ctx.clip();
-  const s_ = 0.62, [px, py, pw, ph] = PH_.phone;          // the phone's centre at the card's centre, a little high
-  ctx.translate(x - 10, y - 20); ctx.scale(s_, s_); ctx.translate(-(px + pw / 2), -(py + ph / 2));
+  const s_ = 0.55, [px, py, pw, ph] = PH_.phone;          // the phone up and left in the card, so the wrist and its watch sit well inside
+  ctx.translate(x - 60, y - 62); ctx.scale(s_, s_); ctx.translate(-(px + pw / 2), -(py + ph / 2));
   drawPhoneHand(t);
   ctx.restore();
 }
