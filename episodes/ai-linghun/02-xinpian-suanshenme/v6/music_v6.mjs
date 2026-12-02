@@ -1,7 +1,7 @@
 // V6「芯片在算什么」配乐：代码合成，120 BPM（1 拍 = 0.5 秒），时间点跟 scene.js 的时间轴对齐。
 // 用法：node music/score.mjs out/score_raw.wav   （之后用 ffmpeg loudnorm 统一到 -14 LUFS）
 import fs from 'fs';
-const SR = 44100, DUR = 55.5, N = Math.ceil(SR * DUR);
+const SR = 44100, DUR = 55.2, N = Math.ceil(SR * DUR);
 const L = new Float32Array(N), R = new Float32Array(N), RV = new Float32Array(N); // RV：混响送量（单声道）
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -93,23 +93,23 @@ function hash01(i) { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return 
 function silence(a, b) { SIL.push([a, b]); }
 const SIL = [];
 
-// V6.2：场景时间（旧）→ 新时间轴
-const WK = [[7.8, 6.8], [10.4, 9.8], [13.4, 13.0], [14.8, 15.0], [17.7, 20.2], [20.9, 24.4]];
-function W(o) { if (o <= 6.8) return o + 1.0; for (let i = 0; i < WK.length - 1; i++) if (o < WK[i + 1][1]) return WK[i][0] + (WK[i + 1][0] - WK[i][0]) * (o - WK[i][1]) / (WK[i + 1][1] - WK[i][1]); return o - 3.5; }
+// V6.2：场景时间（旧）→ 新时间轴（55.2 秒）
+const WK = [[6.5, 6.8], [9.1, 9.8], [12.1, 13.0], [13.5, 15.0], [16.4, 20.2], [19.6, 24.4]];
+function W(o) { if (o <= 6.8) return o - .3; for (let i = 0; i < WK.length - 1; i++) if (o < WK[i + 1][1]) return WK[i][0] + (WK[i + 1][0] - WK[i][0]) * (o - WK[i][1]) / (WK[i + 1][1] - WK[i][1]); return o - 4.8; }
 const cb = (c, a, b, o) => chordBlock(W(a), W(b) - W(a), c, o);
 const at = (o, buf, g, pan, send) => add(W(o), buf, g, pan, send);
 const cb_d = (a, d, c, o) => chordBlock(W(a), W(a + d) - W(a), c, o);
 
-// ===== 开场 0–7.8：提问 → 一个字一个字地答（越来越慢）→「气」→ 停半拍 → 本集问题 → 急推进「气」
-chordBlock(0, 5.0, 'Dmaj9', { padAmp: .045, bassAmp: .1 });
-add(0.1, tick(1800, .06, .03), 1, .3, .2); add(0.12, bell(86, 1.2, .04), 1, .3, .4);   // 提问发出
-for (let k = 0; k < 18; k++) { const u = 1 - Math.pow(1 - (k + 1) / 18, 1 / 2.2); const tt = .7 + u * 3.9;     // 每出一个字一声「嗒」，越来越慢
+// ===== 开场 0–6.5：提问 → 一个字一个字地答（越来越慢）→「气」→ 停半拍 → 本集问题 → 急推进「气」
+chordBlock(0, 3.9, 'Dmaj9', { padAmp: .045, bassAmp: .1 });
+add(0.0, bell(86, 1.2, .04), 1, .3, .4);
+for (let k = 0; k < 18; k++) { const u = 1 - Math.pow(1 - (k + 1) / 18, 1 / 2.2); const tt = .3 + u * 3.3;
   add(tt, tick(2500 + (k % 3) * 250, .045 + k * .002, .015), 1, .25, .12); }
-add(4.6, bell(81, 2.0, .07), 1, 0, .5); add(4.6, bell(88, 2.0, .04), 1, 0, .5);       // 「气」
-silence(4.8, 5.0);
-add(5.0, boom(.2), 1, 0, .3); [74, 78, 81, 86].forEach((m, i) => add(5.0 + i * .06, bell(m, 2.2, .05), 1, (i - 1.5) * .3, .5));  // 本集问题
-chordBlock(5.0, 2.8, 'Bm7', { padAmp: .05, bassAmp: .16, arp: 1, arpRate: .25, pluckAmp: .06 });
-add(7.3, whoosh(.5, .26), 1, 0, .2); add(7.8, boom(.3), 1, 0, .3);
+add(3.6, bell(81, 2.0, .07), 1, 0, .5); add(3.6, bell(88, 2.0, .04), 1, 0, .5);
+silence(3.7, 3.85);
+add(3.85, boom(.2), 1, 0, .3); [74, 78, 81, 86].forEach((m, i) => add(3.85 + i * .06, bell(m, 2.2, .05), 1, (i - 1.5) * .3, .5));
+chordBlock(3.85, 2.65, 'Bm7', { padAmp: .05, bassAmp: .16, arp: 1, arpRate: .25, pluckAmp: .06 });
+add(6.0, whoosh(.5, .26), 1, 0, .2); add(6.5, boom(.3), 1, 0, .3);
 
 // ===== B 乘加 6.8–15.0：Bm–G–D–A 拨弦
 const B = [['Bm7', 6.8, 8.8], ['Gmaj7', 8.8, 10.8], ['D', 10.8, 12.8], ['A6', 12.8, 15.0]];
@@ -128,8 +128,8 @@ for (const [c, a, b] of C) cb(c, a, b, { padAmp: .045, arp: 1, arpRate: .25, plu
 for (let t = W(15.0); t < W(24.2); t += .5) { add(t, kick(.3), 1, 0, .02); add(t + .25, hat(.04), 1, .25, .05); }
 [86, 90, 93, 98].forEach((m, i) => at(16.6 + i * .12, bell(m, 1.4, .045), 1, (i - 1.5) * .4, .5)); // 整片并行
 for (let k = 0; k < 32; k++) { const lt_ = 15.0 + 2.7 + 2.3 * (1 - Math.pow(1 - k / 31, 1.7)); at(lt_, tick(900 + k * 45, .045, .02), 1, (k % 2 ? .25 : -.25), .15); } // 一层一层
-[1.6, 1.78, 1.98, 2.2, 2.46, 2.76, 3.1, 3.5, 3.95].forEach((h, i) => at(20.2 + h, tick(1200 + (i % 2) * 400, .07, .03), 1, (i % 2 ? .3 : -.3), .2));
-at(24.15, bell(86, 1.6, .08), 1, 0, .5); at(24.15, bell(81, 1.6, .06), 1, 0, .5);
+[1.6, 1.78, 1.98, 2.2, 2.46, 2.76, 3.1, 3.5, 3.95].map(h => 1.3 + (h - 1.6) * .8).forEach((h, i) => at(20.2 + h, tick(1200 + (i % 2) * 400, .07, .03), 1, (i % 2 ? .3 : -.3), .2));
+at(23.38, bell(86, 1.6, .08), 1, 0, .5); at(23.38, bell(81, 1.6, .06), 1, 0, .5);
 // ===== 落进 HBM 24.4–26.4：下行钟片
 [93, 90, 88, 86, 83, 81, 78, 74, 71, 69].forEach((m, i) => at(24.5 + i * .14, bell(m, 1.0, .04), 1, (i % 2 ? .4 : -.4), .45));
 at(24.4, whoosh(1.2, .1, false), 1, 0, .3); at(25.9, boom(.22), 1, 0, .3);
@@ -171,10 +171,10 @@ cb_d(52.6, 1.8, 'A', { padAmp: .05, arp: 1, arpRate: .25, pluckAmp: .1 });
 for (let t = W(50.6); t < W(54.0); t += .5) add(t, kick(.26), 1, 0, .02);
 rain(W(50.6), W(54.2), .018, 40);
 at(54.0, whoosh(.4, .2), 1, 0, .2);
-cb_d(54.4, 4.6, 'Dmaj9', { padAmp: .055, bassAmp: .18 });
+cb_d(54.4, 5.6, 'Dmaj9', { padAmp: .055, bassAmp: .18 });
 at(54.4, boom(.25), 1, 0, .3);
 for (let i = 0; i < 12; i++) at(54.95 + i * .11, tick(2600 + (i % 3) * 300, .03, .015), 1, .3, .1);
-at(55.3, bell(86, 2.6, .08), 1, 0, .6); at(55.3, bell(78, 2.6, .06), 1, 0, .6);
+at(56.8, bell(86, 2.6, .08), 1, 0, .6); at(56.8, bell(78, 2.6, .06), 1, 0, .6);
 
 // ---------- 混响（Schroeder）----------
 function reverb(x) {
@@ -189,7 +189,7 @@ for (let i = 0; i < N; i++) { L[i] += rv[i] * .8; R[i] += rv[(i + 331) % N] * .8
 for (const [sa, sb] of SIL) { const a = Math.round(sa * SR), b = Math.round(sb * SR), f = Math.round(.01 * SR);
   for (let i = a - f; i < b + f; i++) { const g = i < a ? (a - i) / f : i >= b ? (i - b) / f : 0; L[i] *= g; R[i] *= g; } }
 // 结尾淡出
-for (let i = Math.round(54.3 * SR); i < N; i++) { const g = Math.max(0, (N - i) / (N - 54.3 * SR)); L[i] *= g; R[i] *= g; }
+for (let i = Math.round(54.0 * SR); i < N; i++) { const g = Math.max(0, (N - i) / (N - 54.0 * SR)); L[i] *= g; R[i] *= g; }
 // 峰值归一 + 软限幅
 let pk = 0; for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
 const g = .89 / pk;

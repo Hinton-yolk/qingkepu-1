@@ -33,7 +33,7 @@ function canvasTex(w, h, draw) {
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 
 // ---------- 时间轴 ----------
-const T = { tease: 2.4, vec: 6.8, mac: 9.8, scale: 15.0, score: 20.2, chip: 24.4, slow: 29.6, batch: 40.6, outro: 50.6, end: 54.4, out: 59.0 };
+const T = { tease: 2.4, vec: 6.8, mac: 9.8, scale: 15.0, score: 20.2, chip: 24.4, slow: 29.6, batch: 40.6, outro: 50.6, end: 54.4, out: 60.0 };
 const XF1 = [31.8, 36.3], FL1 = 36.45;          // 慢放：搬 4.5 秒（=4.5 ms ×1000），算一闪（0.015 秒）
 const XF2 = [42.2, 46.7], CB = [46.7, 47.18];   // 批处理：同一趟 4.5 秒；32 人一起算 0.48 秒
 
@@ -81,22 +81,24 @@ const IDX_QI = ANSWER.indexOf('气');
 const phone = new THREE.Group(); scene.add(phone);
 const PH = { w: 7.4, h: 15.6, d: 0.82 };
 { // 更逼真的手机：钛金属边框、黑色玻璃面板、侧键、背面镜头模组
-  const frame = new THREE.Mesh(new RoundedBoxGeometry(PH.w, PH.h, PH.d, 8, 1.05), new THREE.MeshPhysicalMaterial({ color: '#cfc6b8', metalness: 1, roughness: .32, clearcoat: .3 }));
+  const rrShape = (w, h, r) => { const sh = new THREE.Shape(), x = -w / 2, y = -h / 2; sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h); sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); return sh; };
+  const ext = (w, h, r, d, bev) => { const g = new THREE.ExtrudeGeometry(rrShape(w, h, r), { depth: d, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 6, curveSegments: 24 }); g.translate(0, 0, -d / 2); return g; };
+  const frame = new THREE.Mesh(ext(PH.w - .24, PH.h - .24, 1.0, PH.d - .24, .12), new THREE.MeshPhysicalMaterial({ color: '#d8cfc2', metalness: 1, roughness: .24, clearcoat: .4 }));
   phone.add(frame);
-  const glass = new THREE.Mesh(new RoundedBoxGeometry(PH.w - .16, PH.h - .16, .08, 8, .98), new THREE.MeshPhysicalMaterial({ color: '#050507', metalness: .1, roughness: .04, clearcoat: 1, clearcoatRoughness: .02 }));
-  glass.position.z = PH.d / 2 - .01; phone.add(glass);
-  const back = glass.clone(); back.material = new THREE.MeshPhysicalMaterial({ color: '#d9d2c6', metalness: .2, roughness: .45 }); back.position.z = -PH.d / 2 + .01; phone.add(back);
+  const glass = new THREE.Mesh(ext(PH.w - .12, PH.h - .12, 1.04, .04, .02), new THREE.MeshPhysicalMaterial({ color: '#050507', metalness: .1, roughness: .04, clearcoat: 1, clearcoatRoughness: .02 }));
+  glass.position.z = PH.d / 2 - .02; phone.add(glass);
+  const back = new THREE.Mesh(ext(PH.w - .12, PH.h - .12, 1.04, .04, .02), new THREE.MeshPhysicalMaterial({ color: '#d9d2c6', metalness: .2, roughness: .45 })); back.position.z = -PH.d / 2 + .02; phone.add(back);
   const btnM = new THREE.MeshPhysicalMaterial({ color: '#c8bfb0', metalness: 1, roughness: .3 });
   for (const [x, y, h] of [[-PH.w / 2 - .04, 4.2, 1.0], [-PH.w / 2 - .04, 2.6, 1.6], [-PH.w / 2 - .04, .7, 1.6], [PH.w / 2 + .04, 3.0, 2.6]]) {
     const b = new THREE.Mesh(new RoundedBoxGeometry(.14, h, .34, 2, .06), btnM); b.position.set(x, y, 0); phone.add(b); }
   const camBump = new THREE.Mesh(new RoundedBoxGeometry(3.0, 3.0, .3, 4, .7), new THREE.MeshPhysicalMaterial({ color: '#d4ccbf', metalness: .3, roughness: .3, clearcoat: 1 }));
   camBump.position.set(-1.8, 5.6, -PH.d / 2 - .12); phone.add(camBump);
 }
-const SCR = { w: 720, h: 1530 };
+const SCR = { w: 720, h: 1564 }; // 屏幕 7.08 × 15.38，四边黑边约 0.16
 const screenTex = canvasTex(SCR.w, SCR.h, () => { });
 function drawScreen(st) {
   const g = screenTex.userData.ctx, w = SCR.w, h = SCR.h;
-  g.clearRect(0, 0, w, h); g.save(); rr(g, 0, 0, w, h, 78); g.clip();
+  g.clearRect(0, 0, w, h); g.save(); rr(g, 0, 0, w, h, 88); g.clip();
   const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#f8f6f1'); bg.addColorStop(1, '#efebe3');
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
   g.fillStyle = '#1d1d22'; g.font = `600 30px ${NUMFONT}`; g.fillText('9:41', 64, 66);
@@ -127,10 +129,10 @@ function drawScreen(st) {
   g.fillStyle = '#9a958c'; g.font = `400 34px ${FONT}`; g.fillText('有问题，尽管问', 90, h - 90);
   g.restore(); screenTex.needsUpdate = true; return last;
 }
-const screen = new THREE.Mesh(new THREE.PlaneGeometry(PH.w - .5, (PH.w - .5) * SCR.h / SCR.w), new THREE.MeshBasicMaterial({ map: screenTex, transparent: true, toneMapped: false, color: '#e9e5dd' }));
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(PH.w - .32, (PH.w - .32) * SCR.h / SCR.w), new THREE.MeshBasicMaterial({ map: screenTex, transparent: true, toneMapped: false, color: '#e9e5dd' }));
 screen.position.z = PH.d / 2 + .04; phone.add(screen);
 { // 玻璃上很淡的一道反光
-  const refl = new THREE.Mesh(new THREE.PlaneGeometry(PH.w - .5, (PH.w - .5) * SCR.h / SCR.w), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
+  const refl = new THREE.Mesh(new THREE.PlaneGeometry(PH.w - .32, (PH.w - .32) * SCR.h / SCR.w), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
     map: canvasTex(256, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h * .6); gr.addColorStop(0, 'rgba(255,240,220,0)'); gr.addColorStop(.42, 'rgba(255,240,220,0)'); gr.addColorStop(.5, 'rgba(255,240,220,.10)'); gr.addColorStop(.58, 'rgba(255,240,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) }));
   refl.position.z = PH.d / 2 + .06; phone.add(refl);
 }
@@ -147,14 +149,14 @@ const desk = new THREE.Mesh(new THREE.PlaneGeometry(240, 160), new THREE.MeshPhy
 desk.rotation.x = -Math.PI / 2; desk.position.set(0, 0, -20); LIFE.add(desk);
 const roomTex = canvasTex(1024, 640, (g, w, h) => {
   const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f3dcbc'); gr.addColorStop(.6, '#e6bf92'); gr.addColorStop(1, '#c99a6c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  g.fillStyle = 'rgba(255,248,230,.95)'; g.fillRect(560, 60, 300, 360); g.fillStyle = '#d7b48c'; g.fillRect(704, 60, 12, 360); g.fillRect(560, 232, 300, 12);   // 窗
-  const lg = g.createRadialGradient(710, 240, 30, 710, 240, 420); lg.addColorStop(0, 'rgba(255,236,200,.7)'); lg.addColorStop(1, 'rgba(255,236,200,0)'); g.fillStyle = lg; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#8f6a4c'; g.fillRect(90, 170, 260, 14); g.fillRect(90, 300, 260, 14);   // 书架
-  for (let i = 0; i < 16; i++) { g.fillStyle = ['#b5523b', '#3f6e78', '#d9a441', '#6b7f4a', '#8a5a7a'][i % 5]; g.fillRect(100 + i * 15, 110 + (i % 3) * 6, 12, 60 - (i % 3) * 6); g.fillRect(104 + i * 15, 240 + (i % 2) * 8, 12, 60 - (i % 2) * 8); }
+  g.fillStyle = 'rgba(255,248,230,.95)'; g.fillRect(520, 150, 200, 300); g.fillStyle = '#c9a57c'; g.fillRect(614, 150, 12, 300); g.fillRect(520, 292, 200, 12); g.fillStyle = 'rgba(240,226,200,.9)'; g.fillRect(500, 140, 18, 330); g.fillRect(722, 140, 18, 330);   // 窗
+  const lg = g.createRadialGradient(620, 300, 30, 620, 300, 380); lg.addColorStop(0, 'rgba(255,236,200,.7)'); lg.addColorStop(1, 'rgba(255,236,200,0)'); g.fillStyle = lg; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#8f6a4c'; g.fillRect(250, 250, 200, 14); g.fillRect(250, 380, 200, 14);   // 书架
+  for (let i = 0; i < 16; i++) { g.fillStyle = ['#b5523b', '#3f6e78', '#d9a441', '#6b7f4a', '#8a5a7a'][i % 5]; if (i < 12) { g.fillRect(258 + i * 15, 190 + (i % 3) * 6, 12, 60 - (i % 3) * 6); g.fillRect(262 + i * 15, 320 + (i % 2) * 8, 12, 60 - (i % 2) * 8); } }
   for (let i = 0; i < 26; i++) { const x = hash(i + 50) * w, y = hash(i + 60) * h * .7, r = 10 + hash(i + 70) * 30; const bg2 = g.createRadialGradient(x, y, 0, x, y, r); bg2.addColorStop(0, 'rgba(255,214,150,.45)'); bg2.addColorStop(1, 'rgba(255,214,150,0)'); g.fillStyle = bg2; g.fillRect(x - r, y - r, r * 2, r * 2); }
   const lamp = g.createRadialGradient(170, 420, 10, 170, 420, 160); lamp.addColorStop(0, 'rgba(255,200,120,.8)'); lamp.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = lamp; g.fillRect(0, 250, 400, 340);
 });
-const room = new THREE.Mesh(new THREE.PlaneGeometry(260, 162), new THREE.MeshBasicMaterial({ map: roomTex, fog: false })); room.position.set(0, 60, -95); LIFE.add(room);
+const room = new THREE.Mesh(new THREE.PlaneGeometry(260, 162), new THREE.MeshBasicMaterial({ map: roomTex, fog: false })); room.position.set(0, 38, -95); LIFE.add(room);
 {
   const stand = new THREE.Mesh(new RoundedBoxGeometry(5.4, 1.0, 4.2, 3, .3), new THREE.MeshPhysicalMaterial({ color: '#3a3330', metalness: .6, roughness: .4 })); stand.position.set(0, .5, -.6); LIFE.add(stand);
   const prof = []; for (let i = 0; i <= 12; i++) { const u = i / 12; prof.push(new THREE.Vector2(2.3 + .25 * u + (i === 0 ? -.4 : 0), u * 5.2)); }
@@ -182,7 +184,7 @@ function setLife(on) {
   document.getElementById('shade').style.opacity = on ? 0 : 1;
 }
 function charWorld(last) { // 屏幕上某个字的世界坐标（手机斜靠，要经过手机的变换）
-  const sx = (last.x + last.cw / 2) / SCR.w - .5, sy = .5 - (last.y - 18) / SCR.h, sw = PH.w - .5, sh = sw * SCR.h / SCR.w;
+  const sx = (last.x + last.cw / 2) / SCR.w - .5, sy = .5 - (last.y - 18) / SCR.h, sw = PH.w - .32, sh = sw * SCR.h / SCR.w;
   phone.updateWorldMatrix(true, false); return phone.localToWorld(v3(sx * sw, sy * sh, PH.d / 2 + .1));
 }
 
@@ -451,34 +453,34 @@ const ov = document.getElementById('ov');
 const cueEls = new Map();
 function cue(id, html, cls, top, extra = '') { const el = document.createElement('div'); el.className = 'cue ' + cls; el.style.cssText = `top:${top}px;${extra}`; el.innerHTML = html; ov.appendChild(el); cueEls.set(id, el); return el; }
 function showCue(id, a, dy = 0) { const el = cueEls.get(id); el.style.opacity = a; el.style.transform = `translateY(${dy}px)`; }
-const SUBS = [ // 新时间轴（V6.2，55.5 秒）：0–7.8 秒只有画面和大字问题
-  [7.8, 10.4, '这个「气」（一个 token），<br>先变成<span class="g">一长串数字</span>，'],
-  [10.4, 13.4, '再和模型存的数，<br>一对一对<span class="g">相乘</span>、<span class="g">加</span>起来。'],
-  [13.4, 14.8, '乘、加、乘、加……'],
-  [14.8, 17.7, '每个 token，约 <span class="g">75 亿次乘加</span>，<br>一层接一层。'],
-  [17.7, 20.9, '给 12 万多个候选打分，<br>挑出下一个字：「<span class="g">散</span>」。'],
-  [20.9, 23.5, '这些数，存在旁边的<br>内存 <span class="g">HBM</span> 里：'],
-  [23.5, 26.1, '约 <span class="g">15 GB</span>；<br>芯片上只放得下几十 MB。'],
-  [26.1, 28.3, '每吐一个字，<br>都得<span class="c">重搬一遍</span>。'],
-  [28.3, 32.8, '放慢 1000 倍看：<br>搬，要 <span class="c">4.5 秒</span>——'],
-  [32.95, 34.9, '算，<span class="g">一闪</span>就完。'],
-  [34.9, 37.1, '芯片最花时间的不是算，<br>是<span class="c">等数</span>。'],
-  [37.1, 40.7, '于是服务器把很多人的问题<br>放在<span class="g">一起算</span>：'],
-  [40.7, 44.1, '模型的数搬一趟，<br><span class="g">几十个人一起用</span>。'],
-  [44.1, 47.1, '分开算，模型的数要搬 32 趟；<br>一起算，只搬 <span class="g">1 趟</span>。'],
-  [47.1, 50.9, '所以 AI 芯片旁边，要贴满<br><span class="g">带宽最高</span>（每秒搬得最多）的内存。'],
+const SUBS = [ // 新时间轴（V6.2，55.2 秒）：0–6.5 秒只有画面和大字问题
+  [6.5, 9.1, '把「气」当作一个 token：<br>它先变成<span class="g">一长串数字</span>，'],
+  [9.1, 12.1, '再和模型存的数，<br>一对一对<span class="g">相乘</span>、<span class="g">加</span>起来。'],
+  [12.1, 13.5, '乘、加、乘、加……'],
+  [13.5, 16.4, '每个 token，约 <span class="g">75 亿次乘加</span>，<br>一层接一层。'],
+  [16.4, 19.6, '给 12 万多个候选打分，<br>挑出下一个字：「<span class="g">散</span>」。'],
+  [19.6, 22.2, '模型存的这些数，<br>放在旁边的内存 <span class="g">HBM</span> 里：'],
+  [22.2, 24.8, '约 <span class="g">15 GB</span>；<br>芯片上只放得下几十 MB。'],
+  [24.8, 27.0, '每吐一个字，<br>都得<span class="c">重搬一遍</span>。'],
+  [27.0, 31.5, '放慢 1000 倍看：<br>搬，要 <span class="c">4.5 秒</span>——'],
+  [31.65, 33.6, '算，<span class="g">一闪</span>就完。'],
+  [33.6, 35.8, '芯片最花时间的不是算，<br>是<span class="c">等数</span>。'],
+  [35.8, 39.4, '于是服务器把很多人的问题<br>放在<span class="g">一起算</span>：'],
+  [39.4, 42.8, '模型的数搬一趟，<br><span class="g">几十个人一起用</span>。'],
+  [42.8, 45.8, '分开算，模型的数要搬 32 趟；<br>一起算，只搬 <span class="g">1 趟</span>。'],
+  [45.8, 49.6, '所以 AI 芯片旁边，要贴满<br><span class="g">带宽最高</span>（每秒搬得最多）的内存。'],
 ];
 
 
 SUBS.forEach(([a, b, h], i) => cue('s' + i, h, 'sub', 1270));
 cue('q', '<span style="display:inline-block;background:rgba(48,30,18,.72);padding:22px 40px;border-radius:30px">AI 生成回答的文字时，<br><span class="g">究竟发生了什么</span>？</span>', 'big', 1200, 'font-size:80px');
-cue('end', '<span style="display:inline-block;background:rgba(48,30,18,.62);padding:20px 36px;border-radius:30px">AI 吐出每个字之前，<br>芯片最花时间的<br>不是算——<span class="g">是搬</span>。</span>', 'big', 130, 'font-size:84px');
+cue('end', '<span style="display:inline-block;background:rgba(48,30,18,.9);padding:20px 36px;border-radius:30px">AI 吐出每个字之前，<br>芯片最花时间的<br>不是算——<span class="g">是搬</span>。</span>', 'big', 130, 'font-size:84px');
 const NOTE = (s) => `<span style="background:rgba(12,14,44,.66);padding:4px 16px;border-radius:10px">${s}</span>`;
 cue('n_tease', NOTE('理论下限 · 80 亿参数模型 · BF16 · 一块 H100 SXM · 只服务一个人'), 'note', 1520, 'font-size:28px');
 cue('n_tokdef', NOTE('token：AI 每次吐出的一小段（这里画成一个字，示意）'), 'note', 1572, 'font-size:28px');
-cue('n_tok', NOTE('实际变成 4096 个数，这里画 8 个'), 'note', 1520, 'font-size:30px');
-cue('n_san', '<span style="background:rgba(18,21,48,.88);padding:10px 28px;border-radius:22px;border:2px solid rgba(255,255,255,.12)">…更容易被空气<span class="g">散</span><span style="color:#ffc449">｜</span></span>', 'note', 300, 'font-size:56px;color:#e4e8f8');
-cue('n_ops', NOTE('80 亿参数的模型 · 另有和前文比对等运算，上下文越长越多'), 'note', 1520, 'font-size:28px');
+cue('n_tok', NOTE('示意：把「气」画成一个 token · 实际 4096 个数，这里画 8 个'), 'note', 1520, 'font-size:28px');
+cue('n_san', '<span style="background:rgba(18,21,48,.88);padding:10px 28px;border-radius:22px;border:2px solid rgba(255,255,255,.12)">…更容易被空气<span class="g">散</span><span style="color:#ffc449">｜</span></span>', 'note', 165, 'font-size:56px;color:#e4e8f8');
+cue('n_ops', NOTE('另有和前文比对等运算（上下文越长越多）· 嵌入表只查不算'), 'note', 1520, 'font-size:28px');
 cue('n_scr', NOTE('共 128256 个候选 · 分数为示意'), 'note', 1520, 'font-size:30px');
 cue('n_hbm', NOTE('15 GB ≈ 75 亿个数 × 2 字节 · 厚度、间距为示意'), 'note', 1520, 'font-size:28px');
 cue('n_slow', NOTE('理论下限 · 80 亿参数模型 · BF16 · 一块 H100 SXM · 只服务一个人'), 'note', 1520, 'font-size:27px');
@@ -576,20 +578,20 @@ function hideAll() {
   setPackets(0, () => 0, 0); setSMs(() => 0); setHBM(() => 0);
 }
 // V6.1：新时间轴 tn → 场景时间 s（开场重做；矩阵段加速；之后整体提前 5.9 秒）
-const WK = [[7.8, 6.8], [10.4, 9.8], [13.4, 13.0], [14.8, 15.0], [17.7, 20.2], [20.9, 24.4]];
-const SHIFT = 3.5, OUT_NEW = T.out - SHIFT;
+const WK = [[6.5, 6.8], [9.1, 9.8], [12.1, 13.0], [13.5, 15.0], [16.4, 20.2], [19.6, 24.4]];
+const SHIFT = 4.8, OUT_NEW = T.out - SHIFT;
 function warp(tn) { if (tn <= WK[0][0]) return WK[0][1]; for (let i = 0; i < WK.length - 1; i++) if (tn < WK[i + 1][0]) return lerp(WK[i][1], WK[i + 1][1], (tn - WK[i][0]) / (WK[i + 1][0] - WK[i][0])); return tn + SHIFT; }
-const CUTN = [[7.8, .9], [T.end - SHIFT, .8]];
+const CUTN = [[6.5, .9], [T.end - SHIFT, .8]];
 function flashN(t) { let a = 0; for (const [c, k] of CUTN) { if (t < c && t > c - .14) a = Math.max(a, k * Math.pow(ramp(t, c - .14, c), 2)); if (t >= c && t < c + .32) a = Math.max(a, k * Math.pow(1 - ramp(t, c, c + .32), 2)); } return a; }
 let TN = 0;
 function setTime(tn) {
   TN = tn; hideAll();
   SUBS.forEach(([a, b], i) => { const fi = ramp(tn, a, a + .18), fo = 1 - ramp(tn, b - .15, b); if (tn >= a && tn < b) showCue('s' + i, Math.min(fi, fo), (1 - easeOut(fi)) * 16); });
-  const life = tn < 7.8 || warp(tn) >= T.end; setLife(life);
-  if (tn < 7.8) shotOpen(tn);
+  const life = tn < 6.5 || warp(tn) >= T.end; setLife(life);
+  if (tn < 6.5) shotOpen(tn);
   else {
     let t = warp(tn);
-    const wb = ramp(tn, 8.3, 9.0) * (1 - ramp(tn, 20.0, 20.7));
+    const wb = ramp(tn, 7.0, 7.7) * (1 - ramp(tn, 18.7, 19.4));
     if (wb > 0) { let m = 0; for (let k = -6; k <= 6; k++) m += warp(tn + k * .1); t = lerp(t, m / 13, wb); }
     if (t < T.end) { camSpline(t, MATCAM); if (t < T.chip + 2.2) shotMatrix(t); if (t >= T.chip) shotChip(t); }
     else shotEnd(t);
@@ -600,19 +602,19 @@ function setTime(tn) {
 const OPENA = { p: v3(4.0, 17.5, 42), l: v3(0, 14.0, 0), f: 36 };
 // ---- 开场 0–7.8：用户提问 → AI 一个字一个字地答，越答越慢，镜头推到「气」→ 弹出本集问题 → 急推进「气」
 const NQ = IDX_QI + 1;
-const nAt = (t) => Math.min(NQ, Math.floor(NQ * (1 - Math.pow(1 - ramp(t, .7, 4.6), 2.2)) + 1e-6));
+const nAt = (t) => Math.min(NQ, Math.floor(NQ * (1 - Math.pow(1 - ramp(t, .3, 3.6), 2.2)) + 1e-6));
 function shotOpen(t) {
-  const n = nAt(t), done = t >= 4.6;
-  drawScreen({ n, q: easeOut(ramp(t, .1, .45)), glow: done ? .75 + .25 * Math.sin(t * 5) : 0, cursor: (Math.floor(t * 2.6) % 2) ? .95 : .2, think: n === 0 && t > .45 ? t : 0 });
+  const n = nAt(t), done = t >= 3.6;
+  drawScreen({ n, q: 1, glow: done ? .75 + .25 * Math.sin(t * 5) : 0, cursor: (Math.floor(t * 2.6) % 2) ? .95 : .2, think: n === 0 ? t + .4 : 0 });
   const cwq = QIW;
   const A = OPENA;
   const B = { p: cwq.clone().add(v3(-1.2, -.6, 15)), l: cwq.clone().add(v3(-1.6, -.4, 0)), f: 34 };
   const D = { p: cwq.clone().add(v3(-.5, -.5, 11)), l: cwq.clone().add(v3(-.7, -.5, 0)), f: 34 };
-  if (t < 5.0) camPath(ramp(t, 0, 5.0) * .2 + ease(ramp(t, 0, 5.0)) * .8, A, B); else camPath(smooth(ramp(t, 5.0, 7.3)), B, D);
-  const crash = Math.pow(ramp(t, 7.3, 7.8), 3);
+  if (t < 4.0) camPath(easeOut(ramp(t, 0, 4.0)) * .85 + ramp(t, 0, 4.0) * .15, A, B); else camPath(smooth(ramp(t, 4.0, 6.0)), B, D);
+  const crash = Math.pow(ramp(t, 6.0, 6.5), 3);
   if (crash > 0) camAt(camera.position.clone().lerp(cwq.clone().add(v3(0, 0, 1.2)), crash), cwq.clone().add(v3(-.3, -.2, 0)).lerp(cwq, crash), 34 - 8 * crash);
   focusOn(cwq, .001, .012);
-  showCue('q', ramp(t, 5.0, 5.35) * (1 - ramp(t, 7.25, 7.55)), (1 - easeOut(ramp(t, 5.0, 5.4))) * 26);
+  showCue('q', ramp(t, 3.85, 4.2) * (1 - ramp(t, 5.95, 6.25)), (1 - easeOut(ramp(t, 3.85, 4.25))) * 26);
 }
 
 // ---- 开场：手机 + 「算 vs 搬」时间轨
@@ -756,16 +758,16 @@ function shotMatrix(t) {
   else if (t < T.score) focusOn(lerp(0, 1, ramp(t, T.scale, T.scale + 3)) > .5 ? M(0, 14, 0) : M(-8, 2, 10), .0008, .01);
   else if (t < T.chip) focusOn(v3(MATO.x, TOPY + 6, SCORE.position.z), .001, .012);
   showCue('n_tok', ramp(t, T.vec + .4, T.vec + .8) * (1 - ramp(t, T.mac - .2, T.mac)));
-  showCue('n_ops', ramp(TN, 14.9, 15.2) * (1 - ramp(TN, 17.4, 17.7)));
+  showCue("n_ops", ramp(TN, 13.6, 13.9) * (1 - ramp(TN, 16.1, 16.4)));
 }
 
 function shotScore(t) {
   const lt = t - T.score; SCORE.visible = true;
   const gone = ease(ramp(t, T.chip, T.chip + .6));
   const grow = easeOut(ramp(lt, .2, 1.8)) * (1 - gone);
-  const hops = [1, 2, 0, 3, 1, 0, 2, 1, 0], hopT = [1.6, 1.78, 1.98, 2.2, 2.46, 2.76, 3.1, 3.5, 3.95];
+  const hops = [1, 2, 0, 3, 1, 0, 2, 1, 0], hopT = [1.6, 1.78, 1.98, 2.2, 2.46, 2.76, 3.1, 3.5, 3.95].map(h => 1.3 + (h - 1.6) * .8);
   let sel = -1, lastHop = 0; hopT.forEach((h, i) => { if (lt >= h) { sel = hops[i]; lastHop = h; } });
-  const won = lt >= 3.95;
+  const WIN = 1.3 + 2.35 * .8; const won = lt >= WIN;
   BARS.forEach(({ bar, lab, p, x }, i) => {
     const h = .3 + 16 * p * grow; bar.scale.y = h; bar.position.y = h / 2; bar.visible = grow > .01;
     const on = sel === i, gold = won && i === 0;
@@ -778,11 +780,11 @@ function shotScore(t) {
     _p.set(-35 + col * 2.4 + (row % 2) * 1.2, hh / 2, -6 - row * 3.6); _s.set(1, hh, 1); _m.compose(_p, _q.identity(), _s); TAIL.setMatrixAt(i, _m);
   }
   TAIL.instanceMatrix.needsUpdate = true; TAIL.visible = grow > .01;
-  const win = smooth(ramp(lt, 3.95, 4.4)); if (win > 0) { const L = BARS[0].lab; L.position.y += win * 2; L.scale.setScalar((1.25 + win * .3) * (1 - gone)); }
-  pickRing.visible = sel >= 0 && gone < .5;
+  const win = smooth(ramp(lt, WIN, WIN + .45)); if (win > 0) { const L = BARS[0].lab; L.position.y += win * 2; L.scale.setScalar((1.25 + win * .3) * (1 - gone)); }
+  pickRing.visible = sel >= 0 && gone < .5; pickRing.material.color.set(won ? '#ffc449' : '#aeb6d8');
   if (pickRing.visible) { const pop = 1 + .35 * Math.exp(-(lt - lastHop) / .06); pickRing.position.copy(BARS[sel].lab.position); pickRing.position.z += .3; pickRing.lookAt(camera.position); pickRing.scale.setScalar(pop * .78 * Math.min(1.3, BARS[sel].lab.scale.x)); }
-  showCue('n_scr', ramp(lt, .6, 1.0) * (1 - ramp(lt, 3.75, 3.95)));
-  showCue('n_san', ramp(lt, 3.95, 4.2) * (1 - ramp(t, T.chip + .4, T.chip + .7)), (1 - easeOut(ramp(lt, 3.95, 4.3))) * 20);
+  showCue('n_scr', ramp(lt, .6, 1.0) * (1 - ramp(lt, WIN - .2, WIN)));
+  showCue('n_san', ramp(lt, WIN, WIN + .25) * (1 - ramp(t, T.chip + .9, T.chip + 1.2)), (1 - easeOut(ramp(lt, WIN, WIN + .35))) * 20);
 }
 
 // ---- 芯片（24.4–54.4）
@@ -833,6 +835,9 @@ function shotChip(t) {
     $('rAf').style.background = '#ffc449'; $('rAk').style.width = 0; $('rAf').style.width = (t >= FL1 ? 3 : 0) + 'px'; $('rAh').style.left = '-20px'; $('rAh').style.opacity = t >= FL1 ? Math.exp(-(t - FL1) / .5) : 0;
     $('rAv').textContent = '一闪 = 实际约 0.015 毫秒（峰值算力）'; $('rAv').style.opacity = ramp(t, FL1, FL1 + .2);
     TL.querySelectorAll('#rBs div').forEach(d => d.style.opacity = 0);
+    if (t > FL1 + .7) { const k = ramp(t, FL1 + .7, FL1 + 1.0); $('clk').style.opacity = 1 - k; $('rBl').textContent = '搬'; $('rAl').textContent = '算';
+      $('rBv').textContent = '约 4.5 毫秒'; $('rAv').textContent = '约 0.015 毫秒'; $('rBv').style.fontSize = $('rAv').style.fontSize = '58px'; }
+    else { $('rBv').style.fontSize = $('rAv').style.fontSize = '40px'; }
     showCue('n_slow', ramp(t, XF1[0] + .6, XF1[0] + 1.0) * (1 - ramp(t, FL1 - .2, FL1))); showCue('n_slow2', ramp(t, FL1 + .3, FL1 + .6) * (1 - ramp(t, 40.2, 40.6)));
   }
   if (batchTL > 0 && t >= T.batch) {
@@ -880,11 +885,11 @@ function shotEnd(t) { // 从「气」里退出来，回到开场时的位置：�
   const n = Math.min(ANSWER.length, IDX_QI + 2 + Math.floor(Math.max(0, lt - .5) * 9));
   drawScreen({ n, glow: 0, cursor: n < ANSWER.length ? 1 : 0 });
   const E0 = { p: QIW.clone().add(v3(0, 0, 1.2)), l: QIW.clone(), f: 26 }, D = { p: QIW.clone().add(v3(-.5, -.5, 11)), l: QIW.clone().add(v3(-.7, -.5, 0)), f: 34 };
-  if (lt < 1.0) camPath(easeOut(ramp(lt, 0, 1.0)), E0, D); else camPath(ease(ramp(lt, 1.0, 3.6)), D, OPENA);
-  if (lt > 3.6) { const cr = lt - 3.6; camera.position.add(v3(cr * .3, cr * .12, cr * .6)); camera.lookAt(OPENA.l); }
+  if (lt < .9) camPath(easeOut(ramp(lt, 0, .9)), E0, D); else camPath(ease(ramp(lt, .9, 2.8)), D, OPENA);
+  if (lt > 2.8) { const cr = lt - 2.8; camera.position.add(v3(cr * .3, cr * .12, cr * .6)); camera.lookAt(OPENA.l); }
   focusOn(phone.position.clone().add(v3(0, 0, 1)), .001, .012);
-  showCue('end', ramp(lt, 1.4, 1.9), (1 - easeOut(ramp(lt, 1.4, 2.0))) * 30);
-  showCue('n_end', ramp(lt, 2.1, 2.5));
+  showCue('end', ramp(lt, 2.4, 2.8), (1 - easeOut(ramp(lt, 2.4, 2.9))) * 30);
+  showCue('n_end', ramp(lt, 3.2, 3.5));
 }
 
 const QIW = charWorld(drawScreen({ n: IDX_QI + 1, glow: 1, cursor: 1 }));
