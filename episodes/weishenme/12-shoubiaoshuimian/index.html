@@ -15,6 +15,7 @@
 <canvas id="c" width="1080" height="1920"></canvas>
 <script src="timeline.js"></script>
 <script src="assets/people/arm.js"></script>
+<script src="assets/people/people.js"></script>
 <script>
 // EP.12 手表睡眠 — 第二季：半透明玻璃实物。window.seek(t) paints frame t; a pure function of t (seeded noise only).
 // Scenes: A 早上抬手看表（0–2.75，42.75–50.75）· B 医院贴电极 → 镜头沿胳膊滑到表（2.75–7）· C 钻进表：加速度计、绿灯（7–13.25）
@@ -299,39 +300,44 @@ function week(t) {
 }
 
 // ================================================================ scene B: the hospital — electrodes on the head; then down the arm to the watch
-// 草稿：头是占位画法，等用户的参考图（图片prompt.md ①）
+// the head: drawn from the user's reference (assets/people/ref-head.webp → tools/trace_people.py → people.js), not pasted.
+// (x, y) = where the image point HEAD_AT lands; s = screen px per image px
+const HD = window.HEAD, HEAD_AT = [700, 430];
+function polysPath(list) { ctx.beginPath(); for (const pg of list) pg.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); }
+function polyPath(pg) { polysPath([pg]); ctx.closePath(); }
 function drawHead(x, y, s) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  // pillow
-  glass(() => { ctx.beginPath(); ctx.ellipse(40, 250, 420, 110, -0.03, 0, TAU); }, { tint: 0.62, rim: 2.4 });
-  // neck + shoulder
-  const sk = ctx.createLinearGradient(-200, -200, 200, 260); sk.addColorStop(0, "#F6E2CA"); sk.addColorStop(1, "#DDB48C");
-  ctx.beginPath(); ctx.moveTo(60, 120); ctx.bezierCurveTo(90, 210, 170, 250, 330, 250); ctx.lineTo(330, 330); ctx.lineTo(40, 330); ctx.bezierCurveTo(30, 260, 20, 200, -10, 150); ctx.closePath(); ctx.fillStyle = sk; ctx.fill();
-  // head (profile facing left, lying on the side)
-  ctx.beginPath();
-  ctx.moveTo(-150, -40); ctx.bezierCurveTo(-150, -170, -40, -240, 70, -230); ctx.bezierCurveTo(200, -220, 270, -120, 260, 0); ctx.bezierCurveTo(250, 110, 170, 170, 80, 170);
-  ctx.bezierCurveTo(20, 175, -40, 150, -70, 130); ctx.bezierCurveTo(-100, 115, -120, 100, -118, 80);           // jaw → chin
-  ctx.bezierCurveTo(-128, 70, -132, 60, -124, 52); ctx.bezierCurveTo(-134, 44, -136, 34, -128, 28);           // lips
-  ctx.bezierCurveTo(-140, 20, -170, 10, -176, -6); ctx.bezierCurveTo(-178, -18, -160, -26, -152, -30);          // nose
-  ctx.closePath(); ctx.fillStyle = sk; ctx.fill(); ctx.strokeStyle = "rgba(120,78,44,0.5)"; ctx.lineWidth = 2.2; ctx.stroke();
-  // hair
-  ctx.beginPath(); ctx.moveTo(-138, -88); ctx.bezierCurveTo(-110, -200, 10, -250, 110, -228); ctx.bezierCurveTo(230, -200, 290, -90, 262, 30); ctx.bezierCurveTo(250, 90, 210, 130, 170, 140);
-  ctx.bezierCurveTo(200, 60, 190, -40, 120, -100); ctx.bezierCurveTo(40, -150, -60, -130, -138, -88); ctx.closePath(); ctx.fillStyle = "#2B2522"; ctx.fill();
-  // ear, closed eye, brow
-  ctx.beginPath(); ctx.ellipse(70, 10, 26, 40, 0.15, 0, TAU); ctx.fillStyle = "#E6BD94"; ctx.fill(); ctx.strokeStyle = "rgba(120,78,44,0.5)"; ctx.stroke();
-  ctx.strokeStyle = "rgba(60,40,30,0.75)"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-105, -22); ctx.quadraticCurveTo(-88, -12, -70, -20); ctx.stroke();
-  ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-112, -52); ctx.quadraticCurveTo(-90, -62, -66, -56); ctx.stroke();
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(-HEAD_AT[0], -HEAD_AT[1]);
+  // pillow under the cheek and the shoulder
+  glass(() => { ctx.beginPath(); ctx.ellipse(760, 900, 1050, 150, -0.02, 0, TAU); }, { tint: 0.62, rim: 4 });
+  // skin (the whole figure first), then its soft shade and light
+  const g = ctx.createLinearGradient(300, 200, 1100, 850); for (const [o, c] of SKIN_STOPS) g.addColorStop(o, c);
+  polyPath(HD.outline); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); polyPath(HD.outline); ctx.clip();
+  ctx.filter = "blur(6px)"; for (const pg of HD.skinShade) { polyPath(pg); ctx.fillStyle = "rgba(196,140,100,0.32)"; ctx.fill(); } for (const pg of HD.skinShade2) { polyPath(pg); ctx.fillStyle = "rgba(170,110,74,0.28)"; ctx.fill(); }
+  for (const pg of HD.skinLight) { polyPath(pg); ctx.fillStyle = "rgba(255,246,236,0.45)"; ctx.fill(); } ctx.filter = "none";
+  // the tee
+  polyPath(HD.shirt); const gs = ctx.createLinearGradient(1100, 560, 1600, 850); gs.addColorStop(0, "#B9B3A1"); gs.addColorStop(1, "#9F9985"); ctx.fillStyle = gs; ctx.fill();
+  ctx.filter = "blur(8px)"; for (const pg of HD.shirtShade) { polyPath(pg); ctx.fillStyle = "rgba(80,76,60,0.22)"; ctx.fill(); } ctx.filter = "none";
+  // the hair: one flat dark brown, a soft sheen — no strand texture
+  polyPath(HD.hair); const gh = ctx.createLinearGradient(400, 40, 1100, 560); gh.addColorStop(0, "#3A2C26"); gh.addColorStop(1, "#231A16"); ctx.fillStyle = gh; ctx.fill();
+  ctx.filter = "blur(14px)"; for (const pg of HD.hairLight) { polyPath(pg); ctx.fillStyle = "rgba(120,92,78,0.35)"; ctx.fill(); } ctx.filter = "none";
+  // the features: closed eye, brow, ear folds, nostril, lips (traced edges, filled as thin strokes)
+  for (const pg of HD.lines) { polyPath(pg); ctx.fillStyle = "rgba(120,72,48,0.55)"; ctx.fill(); }
+  ctx.lineCap = "round"; ctx.strokeStyle = "rgba(70,44,34,0.85)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(386, 466); ctx.quadraticCurveTo(414, 482, 446, 452); ctx.stroke();   // the closed eye, as in the reference
+  ctx.restore();
+  polyPath(HD.outline); ctx.strokeStyle = "rgba(120,78,44,0.45)"; ctx.lineWidth = 2.4 / s; ctx.stroke();
   ctx.restore();
 }
-const ELEC = [[-120, -110], [-20, -205], [110, -200], [215, -110], [-88, -2], [-60, 120]];   // scalp ×4, next to the eye, chin (head frame)
+// electrodes (image px of the reference): forehead, top of the head ×2, back of the head, by the eye, on the chin
+const ELEC = [[360, 255], [560, 75], [800, 70], [1020, 230], [520, 405], [430, 765]];
 function electrodes(x, y, s, k) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(-HEAD_AT[0], -HEAD_AT[1]);
   ELEC.forEach((p, i) => {
     const ki = E.p3out(prog(k, i * 0.1, i * 0.1 + 0.4)); if (ki <= 0) return;
     ctx.save(); ctx.globalAlpha *= ki;
-    ctx.strokeStyle = "rgba(40,44,54,0.7)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.bezierCurveTo(p[0] + 60, p[1] - 80, 300, -260 + i * 30, 420, -200 + i * 26); ctx.stroke();
-    ctx.beginPath(); ctx.arc(p[0], p[1], 15, 0, TAU); ctx.fillStyle = "rgba(250,250,252,0.95)"; ctx.fill(); ctx.strokeStyle = "rgba(90,96,110,0.9)"; ctx.lineWidth = 3; ctx.stroke();
-    ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, TAU); ctx.fillStyle = "rgba(160,166,176,1)"; ctx.fill(); ctx.restore();
+    ctx.strokeStyle = "rgba(40,44,54,0.7)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(p[0], p[1]); if (i === 5) ctx.bezierCurveTo(p[0] + 260, p[1] + 60, 1250, 800, 1900, 640); else if (i === 4) ctx.bezierCurveTo(p[0] + 20, p[1] - 260, 900, -120, 1900, 40); else ctx.bezierCurveTo(p[0] + 120, p[1] - 160, 1300, -60 + i * 40, 1900, -20 + i * 36); ctx.lineWidth = 5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p[0], p[1], 30, 0, TAU); ctx.fillStyle = "rgba(250,250,252,0.95)"; ctx.fill(); ctx.strokeStyle = "rgba(90,96,110,0.9)"; ctx.lineWidth = 6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p[0], p[1], 12, 0, TAU); ctx.fillStyle = "rgba(160,166,176,1)"; ctx.fill(); ctx.restore();
   });
   ctx.restore();
 }
@@ -348,7 +354,7 @@ function eegPanel(t, x, y, w, h, a) {
   ctx.restore();
 }
 // scene B world: the head up top, the arm hanging down the bed to the wrist; the camera pans down from the head to the watch
-const HEADW = [520, 880], ARMB = { x: 600, y: 2620, s: 0.95, rot: Math.PI / 2 };   // wrist (world) — the forearm points down
+const HEADW = [560, 860], ARMB = { x: 600, y: 2620, s: 0.95, rot: Math.PI / 2 };   // wrist (world) — the forearm points down
 function camB(t) {
   const k = E.p3io(prog(t, T.pan, T.panEnd));
   return { dy: lerp(0, ARMB.y - 960, k) };
@@ -360,8 +366,8 @@ function sceneHospital(t) {
   blanketB();
   drawArm({ ...ARMB }, 1, { screen: 0, chart: null });
   duvet(t);
-  drawHead(HEADW[0], HEADW[1], 1);
-  electrodes(HEADW[0], HEADW[1], 1, prog(t, T.toHead + 0.1, T.eeg + 0.4));
+  drawHead(HEADW[0], HEADW[1], 0.52);
+  electrodes(HEADW[0], HEADW[1], 0.52, prog(t, T.toHead + 0.1, T.eeg + 0.4));
   ctx.restore();
   const ea = win(t, T.eeg, T.pan + 0.6, 0.35, 0.5);
   eegPanel(t, 120, 1180 - cam.dy, 840, 230, ea);
@@ -377,10 +383,10 @@ function sceneHospital(t) {
 }
 function duvet(t) {   // the quilt pulled up to the shoulder: hides where the traced arm is cut
   ctx.save(); const g = ctx.createLinearGradient(0, 1320, 0, 1760); g.addColorStop(0, "rgba(250,247,243,0.98)"); g.addColorStop(1, "rgba(233,226,217,0.98)");
-  ctx.beginPath(); ctx.moveTo(-200, 1440); ctx.bezierCurveTo(250, 1330, 650, 1450, 1280, 1340); ctx.lineTo(1280, 1700); ctx.bezierCurveTo(700, 1790, 300, 1660, -200, 1760); ctx.closePath();
+  ctx.beginPath(); ctx.moveTo(-200, 1090); ctx.bezierCurveTo(250, 1030, 650, 1110, 1280, 1040); ctx.lineTo(1280, 1560); ctx.bezierCurveTo(700, 1620, 300, 1540, -200, 1600); ctx.closePath();
   ctx.shadowColor = "rgba(60,50,40,0.18)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16; ctx.fillStyle = g; ctx.fill(); ctx.shadowColor = "transparent";
-  ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-60, 1420); ctx.bezierCurveTo(250, 1330, 650, 1450, 1140, 1360); ctx.stroke();
-  ctx.filter = "blur(12px)"; ctx.strokeStyle = "rgba(170,150,130,0.25)"; ctx.lineWidth = 22; ctx.beginPath(); ctx.moveTo(100, 1560); ctx.bezierCurveTo(400, 1500 + 6 * Math.sin(0.5 * t), 700, 1610, 1100, 1530); ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-200, 1090); ctx.bezierCurveTo(250, 1030, 650, 1110, 1280, 1040); ctx.stroke();
+  ctx.filter = "blur(12px)"; ctx.strokeStyle = "rgba(170,150,130,0.25)"; ctx.lineWidth = 22; ctx.beginPath(); ctx.moveTo(100, 1300); ctx.bezierCurveTo(400, 1240 + 6 * Math.sin(0.5 * t), 700, 1350, 1100, 1270); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-50, 1450); ctx.bezierCurveTo(400, 1400, 700, 1490, 1150, 1420); ctx.stroke(); ctx.restore();
 }
 function blanketB() {   // the bed sheet under the arm (world coords)
   ctx.save(); const g = ctx.createLinearGradient(0, 1100, 0, 3200); g.addColorStop(0, "rgba(246,242,236,0.9)"); g.addColorStop(1, "rgba(228,221,212,0.95)");
@@ -565,7 +571,28 @@ function sceneCompare(t) {
   for (const seg of [SEG.miss1, SEG.miss2]) { const x = ux(seg[0]) - 5, w = ux(seg[1]) - ux(seg[0]) + 10; obox(x, HC.y - 4, w, WCH.y + WCH.h - HC.y + 8, E.p3out(prog(t, T.miss, T.miss + 0.45)), ms); }
   ctx.restore();
 }
-// 草稿：举手机的手是占位画法，等用户的参考图（图片prompt.md ③）
+// the hand holding the phone: drawn from the user's reference (assets/people/ref-phone-hand.webp → people.js); the phone sits in its empty slot
+const PH_ = window.PHONEHAND;
+function drawPhoneHand(t) {
+  const H_ = PH_, [px, py, pw, ph, pr] = H_.phone;
+  const g = ctx.createLinearGradient(600, 300, 1300, 1000); for (const [o, c] of SKIN_STOPS) g.addColorStop(o, c);
+  polysPath(H_.outline); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); polysPath(H_.outline); ctx.clip(); ctx.filter = "blur(5px)";
+  for (const pg of H_.shade1) { polyPath(pg); ctx.fillStyle = "rgba(196,140,100,0.3)"; ctx.fill(); } for (const pg of H_.shade2) { polyPath(pg); ctx.fillStyle = "rgba(170,110,74,0.28)"; ctx.fill(); }
+  for (const pg of H_.light) { polyPath(pg); ctx.fillStyle = "rgba(255,246,236,0.45)"; ctx.fill(); } ctx.filter = "none";
+  for (const pg of H_.crease) { polyPath(pg); ctx.fillStyle = "rgba(140,90,60,0.45)"; ctx.fill(); }
+  // the watch on this wrist (it is the one doing the recording)
+  ctx.save(); ctx.translate(905, 660); ctx.rotate(0.72); ctx.fillStyle = "rgba(70,78,92,0.9)"; ctx.fillRect(-36, -130, 72, 260); ctx.restore();
+  ctx.restore();
+  polysPath(H_.outline); ctx.strokeStyle = "rgba(120,78,44,0.5)"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.save(); ctx.translate(905, 660); ctx.rotate(0.72); glass(() => { ctx.beginPath(); ctx.roundRect(-52, -62, 104, 124, 28); }, { tint: 0.4, rim: 3 }); ctx.beginPath(); ctx.roundRect(-42, -52, 84, 104, 20); ctx.fillStyle = C.screen; ctx.fill(); ctx.restore();
+  // the phone, its screen lit
+  const glow = ctx.createRadialGradient(px + pw / 2, py + ph / 2, 0, px + pw / 2, py + ph / 2, 420); glow.addColorStop(0, "rgba(200,220,255,0.5)"); glow.addColorStop(1, "rgba(200,220,255,0)"); ctx.fillStyle = glow; ctx.fillRect(px - 300, py - 300, pw + 600, ph + 600);
+  glass(() => { ctx.beginPath(); ctx.roundRect(px, py, pw, ph, pr); }, { tint: 0.4, rim: 4 });
+  ctx.save(); ctx.beginPath(); ctx.roundRect(px + 12, py + 12, pw - 24, ph - 24, pr - 10); ctx.fillStyle = "rgba(236,242,255,0.96)"; ctx.fill(); ctx.clip();
+  const sc = (t * 90) % 90; ctx.fillStyle = "rgba(120,140,190,0.45)"; for (let i = -1; i < 6; i++) { const yy = py + 30 + i * 90 - sc; ctx.beginPath(); ctx.roundRect(px + 30, yy, pw - 60, 60, 12); ctx.fill(); }
+  ctx.restore();
+}
 function phoneInset(t, a) {
   const k = E.p3out(prog(t, T.phone + 0.2, T.phone + 0.6)), x = 830, y = 1230 + 30 * (1 - k);
   if (k <= 0.01) return;
@@ -573,14 +600,10 @@ function phoneInset(t, a) {
   ctx.translate(x, y); ctx.scale(0.78, 0.78); ctx.translate(-x, -y);
   glass(() => { ctx.beginPath(); ctx.roundRect(x - 210, y - 200, 420, 420, 40); }, { tint: 0.62, rim: 2.4 });
   ctx.beginPath(); ctx.roundRect(x - 210, y - 200, 420, 420, 40); ctx.clip();
-  drawArm({ x: x + 10, y: y + 230, s: 0.42, rot: -Math.PI / 2 + 0.08 }, 1, { screen: 0, chart: null });
-  // the phone, held up, screen glowing
-  ctx.save(); ctx.translate(x - 4, y - 30); ctx.rotate(-0.06);
-  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 220); glow.addColorStop(0, "rgba(200,220,255,0.55)"); glow.addColorStop(1, "rgba(200,220,255,0)"); ctx.fillStyle = glow; ctx.fillRect(-220, -220, 440, 440);
-  glass(() => { ctx.beginPath(); ctx.roundRect(-78, -150, 156, 300, 26); }, { tint: 0.4, rim: 2.4 });
-  ctx.beginPath(); ctx.roundRect(-68, -140, 136, 280, 20); ctx.fillStyle = "rgba(236,242,255,0.95)"; ctx.fill();
-  const sc = (t * 60) % 60; ctx.fillStyle = "rgba(120,140,190,0.45)"; for (let i = 0; i < 6; i++) { const yy = -120 + i * 60 - sc; if (yy > -140 && yy < 110) { ctx.beginPath(); ctx.roundRect(-56, yy, 112, 40, 8); ctx.fill(); } }
-  ctx.restore(); ctx.restore();
+  const s_ = 0.62, [px, py, pw, ph] = PH_.phone;          // the phone's centre at the card's centre, a little high
+  ctx.translate(x - 10, y - 20); ctx.scale(s_, s_); ctx.translate(-(px + pw / 2), -(py + ph / 2));
+  drawPhoneHand(t);
+  ctx.restore();
 }
 
 // ================================================================ transitions + the frame
