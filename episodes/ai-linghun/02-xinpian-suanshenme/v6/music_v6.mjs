@@ -1,7 +1,7 @@
 // V6「芯片在算什么」配乐：代码合成，120 BPM（1 拍 = 0.5 秒），时间点跟 scene.js 的时间轴对齐。
 // 用法：node music/score.mjs out/score_raw.wav   （之后用 ffmpeg loudnorm 统一到 -14 LUFS）
 import fs from 'fs';
-const SR = 44100, DUR = 53.1, N = Math.ceil(SR * DUR);
+const SR = 44100, DUR = 55.5, N = Math.ceil(SR * DUR);
 const L = new Float32Array(N), R = new Float32Array(N), RV = new Float32Array(N); // RV：混响送量（单声道）
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -93,28 +93,24 @@ function hash01(i) { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return 
 function silence(a, b) { SIL.push([a, b]); }
 const SIL = [];
 
-// V6.1：场景时间（旧）→ 新时间轴
-const WK = [[5.4, 6.8], [8.0, 9.8], [11.0, 13.0], [12.4, 15.0], [15.3, 20.2], [18.5, 24.4]];
-function W(o) { if (o <= 6.8) return o - 1.4; for (let i = 0; i < WK.length - 1; i++) if (o < WK[i + 1][1]) return WK[i][0] + (WK[i + 1][0] - WK[i][0]) * (o - WK[i][1]) / (WK[i + 1][1] - WK[i][1]); return o - 5.9; }
+// V6.2：场景时间（旧）→ 新时间轴
+const WK = [[7.8, 6.8], [10.4, 9.8], [13.4, 13.0], [14.8, 15.0], [17.7, 20.2], [20.9, 24.4]];
+function W(o) { if (o <= 6.8) return o + 1.0; for (let i = 0; i < WK.length - 1; i++) if (o < WK[i + 1][1]) return WK[i][0] + (WK[i + 1][0] - WK[i][0]) * (o - WK[i][1]) / (WK[i + 1][1] - WK[i][1]); return o - 3.5; }
 const cb = (c, a, b, o) => chordBlock(W(a), W(b) - W(a), c, o);
 const at = (o, buf, g, pan, send) => add(W(o), buf, g, pan, send);
-function loopN(o0, o1, step, fn) { for (let t = W(o0); t < W(o1); t += step) fn(t); }
-
-// ===== 开场 0–1.6：手机卡在「空气｜」；1.6 穿进芯片
-chordBlock(0, 1.7, 'Dmaj9', { padAmp: .05, bassAmp: .12 });
-for (let t = .1; t < 1.5; t += .33) add(t, tick(2600, .03, .015), 1, .3, .1);   // 光标一闪一闪
-add(0.0, bell(81, 1.6, .06), 1, -.2, .5);
-add(1.15, whoosh(.45, .24), 1, 0, .2); add(1.6, boom(.28), 1, 0, .3);
-// 1.6–3.8：搬（数据雨 + 低音爬升 + 滴答）；3.8–4.0 真静音；4.0 一闪
-chordBlock(1.6, 2.2, 'Fsm', { padAmp: .045, bassAmp: .2 });
-rain(1.65, 3.8, .035, 70); glide(1.65, 3.8, 37, 47, .055);
-for (let t = 1.8; t < 3.75; t += .5) add(t, tick(1250, .055, .02), 1, 0, .15);
-silence(3.8, 4.0);
-[81, 85, 88, 93].forEach((m) => add(4.0, bell(m, 2.0, .07, 1.4, 1.4), 1, 0, .6)); add(4.0, tick(3200, .12, .01), 1, 0, .3);
-chordBlock(4.0, 1.4, 'Bm7', { padAmp: .045, bassAmp: .14 });
-add(4.95, whoosh(.45, .22), 1, 0, .2); add(5.4, boom(.26), 1, 0, .3);
-
 const cb_d = (a, d, c, o) => chordBlock(W(a), W(a + d) - W(a), c, o);
+
+// ===== 开场 0–7.8：提问 → 一个字一个字地答（越来越慢）→「气」→ 停半拍 → 本集问题 → 急推进「气」
+chordBlock(0, 5.0, 'Dmaj9', { padAmp: .045, bassAmp: .1 });
+add(0.1, tick(1800, .06, .03), 1, .3, .2); add(0.12, bell(86, 1.2, .04), 1, .3, .4);   // 提问发出
+for (let k = 0; k < 18; k++) { const u = 1 - Math.pow(1 - (k + 1) / 18, 1 / 2.2); const tt = .7 + u * 3.9;     // 每出一个字一声「嗒」，越来越慢
+  add(tt, tick(2500 + (k % 3) * 250, .045 + k * .002, .015), 1, .25, .12); }
+add(4.6, bell(81, 2.0, .07), 1, 0, .5); add(4.6, bell(88, 2.0, .04), 1, 0, .5);       // 「气」
+silence(4.8, 5.0);
+add(5.0, boom(.2), 1, 0, .3); [74, 78, 81, 86].forEach((m, i) => add(5.0 + i * .06, bell(m, 2.2, .05), 1, (i - 1.5) * .3, .5));  // 本集问题
+chordBlock(5.0, 2.8, 'Bm7', { padAmp: .05, bassAmp: .16, arp: 1, arpRate: .25, pluckAmp: .06 });
+add(7.3, whoosh(.5, .26), 1, 0, .2); add(7.8, boom(.3), 1, 0, .3);
+
 // ===== B 乘加 6.8–15.0：Bm–G–D–A 拨弦
 const B = [['Bm7', 6.8, 8.8], ['Gmaj7', 8.8, 10.8], ['D', 10.8, 12.8], ['A6', 12.8, 15.0]];
 for (const [c, a, b] of B) cb(c, a, b, { padAmp: .04, arp: 1, arpRate: .25, pluckAmp: .1 });
@@ -193,7 +189,7 @@ for (let i = 0; i < N; i++) { L[i] += rv[i] * .8; R[i] += rv[(i + 331) % N] * .8
 for (const [sa, sb] of SIL) { const a = Math.round(sa * SR), b = Math.round(sb * SR), f = Math.round(.01 * SR);
   for (let i = a - f; i < b + f; i++) { const g = i < a ? (a - i) / f : i >= b ? (i - b) / f : 0; L[i] *= g; R[i] *= g; } }
 // 结尾淡出
-for (let i = Math.round(51.9 * SR); i < N; i++) { const g = Math.max(0, (N - i) / (N - 51.9 * SR)); L[i] *= g; R[i] *= g; }
+for (let i = Math.round(54.3 * SR); i < N; i++) { const g = Math.max(0, (N - i) / (N - 54.3 * SR)); L[i] *= g; R[i] *= g; }
 // 峰值归一 + 软限幅
 let pk = 0; for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
 const g = .89 / pk;
