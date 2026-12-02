@@ -199,6 +199,8 @@ function decrypt(final, t, tReveal, id) {
   }).join('');
 }
 const fmt = (v) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+const qiTex = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.font = `700 200px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ffb931'; g.shadowBlur = 26; g.fillStyle = '#ffd36a'; g.fillText('气', w / 2, h / 2 + 8); });
+const QI = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: qiTex, transparent: true, toneMapped: false, depthWrite: false })); scene.add(QI);
 const VEC = []; for (let k = 0; k < NV; k++) { const t = numTile(fmt(vecVals[k])); scene.add(t); VEC.push(t); }
 // 整排向量（拉远后补齐）
 const VROW = new THREE.InstancedMesh(new RoundedBoxGeometry(TS, .22, TS * .55, 2, .08), new THREE.MeshStandardMaterial({ color: '#ffc449', emissive: new THREE.Color('#c88a18'), emissiveIntensity: .5, metalness: .4, roughness: .3 }), FC);
@@ -390,8 +392,8 @@ const cueEls = new Map();
 function cue(id, html, cls, top, extra = '') { const el = document.createElement('div'); el.className = 'cue ' + cls; el.style.cssText = `top:${top}px;${extra}`; el.innerHTML = html; ov.appendChild(el); cueEls.set(id, el); return el; }
 function showCue(id, a, dy = 0) { const el = cueEls.get(id); el.style.opacity = a; el.style.transform = `translateY(${dy}px)`; }
 const SUBS = [ // 新时间轴（V6.1，53.1 秒）
-  [0.0, 2.4, '芯片最花时间的，<span class="g">不是算</span>。'],
-  [2.4, 4.0, '是<span class="c">等</span>数从内存搬过来——'],
+  [1.0, 2.6, '芯片最花时间的，<span class="g">不是算</span>。'],
+  [2.6, 4.0, '是<span class="c">等</span>数从内存搬过来——'],
   [4.0, 5.4, '算，只要<span class="g">一闪</span>。'],
   [5.4, 8.0, '最新的 token，<br>先变成<span class="g">一长串数字</span>，'],
   [8.0, 11.0, '再和模型存的数，<br>一对一对<span class="g">相乘</span>、<span class="g">加</span>起来。'],
@@ -416,7 +418,7 @@ cue('end', 'AI 思考时，<br>芯片最花时间的<br>不是算——<span cla
 const NOTE = (s) => `<span style="background:rgba(12,14,44,.66);padding:4px 16px;border-radius:10px">${s}</span>`;
 cue('n_tease', NOTE('理论下限 · 80 亿参数模型 · BF16 · 一块 H100 SXM · 只服务一个人'), 'note', 1520, 'font-size:28px');
 cue('n_tokdef', NOTE('token：AI 每次吐出的一小段（这里画成一个字，示意）'), 'note', 1572, 'font-size:28px');
-cue('n_tok', NOTE('token：AI 每次吐出的一小段（这里画成一个字）')+'<br>'+NOTE('实际变成 4096 个数，这里画 8 个'), 'note', 1500, 'font-size:28px;line-height:1.7');
+cue('n_tok', NOTE('token：AI 每次吐出的一小段（比如刚才的「气」）')+'<br>'+NOTE('实际变成 4096 个数，这里画 8 个'), 'note', 1500, 'font-size:28px;line-height:1.7');
 cue('n_ops', NOTE('80 亿参数的模型 · 高度 = 数的大小，颜色分正负')+'<br>'+NOTE('另有和前文比对、softmax 等运算，上下文越长越多'), 'note', 1500, 'font-size:28px;line-height:1.7');
 cue('n_scr', NOTE('共 128256 个候选 · 分数为示意'), 'note', 1520, 'font-size:30px');
 cue('n_hbm', NOTE('15 GB ≈ 75 亿个数 × 2 字节（嵌入表不计）· 厚度、间距为示意'), 'note', 1520, 'font-size:28px');
@@ -432,7 +434,7 @@ const lblMac = document.createElement('div'); lblMac.className = 'tag eq'; lblMa
 const TL = document.createElement('div'); TL.style.cssText = 'position:absolute;left:0;top:200px;width:1080px;height:520px;opacity:0';
 TL.innerHTML = `<div id="tlbg" style="position:absolute;left:70px;top:-30px;width:940px;height:520px;border-radius:30px;background:rgba(12,14,44,.62);border:1px solid rgba(255,255,255,.08)"></div>
  <div id="clk" style="position:absolute;left:110px;top:0;font-weight:700;font-size:34px;color:#cfd6ff;opacity:0">
-   <span style="background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);padding:4px 16px;border-radius:24px">慢放 1000 倍 · 演示时间</span>
+   <span style="background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);padding:4px 16px;border-radius:24px">慢放 1000 倍：演示 1 秒 = 实际 1 毫秒</span>
    <span id="clkv" class="eq" style="margin-left:22px;font-size:60px;color:#fff;vertical-align:-6px">0.00 毫秒</span></div>
  <div class="row" id="rA" style="position:absolute;left:110px;top:100px;width:860px">
    <div id="rAl" class="tll">算</div>
@@ -507,7 +509,7 @@ function hideAll() {
   for (const [id] of cueEls) showCue(id, 0);
   [tagTok, tagHBM, tagDIE, lblMac].forEach(e => e.style.opacity = 0); TL.style.opacity = 0;
   tagDIE.innerHTML = '计算芯片<br><span style="font-size:30px;font-weight:400">在这里乘、加（版图示意）</span>';
-  VEC.forEach(v => v.visible = false); PROD.forEach(p => p.visible = false); VROW.visible = false;
+  QI.visible = false; VEC.forEach(v => v.visible = false); PROD.forEach(p => p.visible = false); VROW.visible = false;
   MAT.visible = false; SLABS.forEach(s => { s.visible = false; s.userData.shards.forEach(h => h.visible = false); }); SCORE.visible = false;
   CARDS.forEach(c => c.visible = false); threads.visible = false;
   setPackets(0, () => 0, 0); setSMs(() => 0); setHBM(() => 0);
@@ -518,13 +520,16 @@ const SHIFT = 5.9, OUT_NEW = T.out - SHIFT;
 function warp(tn) { if (tn <= WK[0][0]) return WK[0][1]; for (let i = 0; i < WK.length - 1; i++) if (tn < WK[i + 1][0]) return lerp(WK[i][1], WK[i + 1][1], (tn - WK[i][0]) / (WK[i + 1][0] - WK[i][0])); return tn + SHIFT; }
 const CUTN = [[1.6, .9], [5.4, .9], [T.end - SHIFT, .8]];
 function flashN(t) { let a = 0; for (const [c, k] of CUTN) { if (t < c && t > c - .14) a = Math.max(a, k * Math.pow(ramp(t, c - .14, c), 2)); if (t >= c && t < c + .32) a = Math.max(a, k * Math.pow(1 - ramp(t, c, c + .32), 2)); } return a; }
+let TN = 0;
 function setTime(tn) {
-  hideAll();
+  TN = tn; hideAll();
   SUBS.forEach(([a, b], i) => { const fi = ramp(tn, a, a + .18), fo = 1 - ramp(tn, b - .15, b); if (tn >= a && tn < b) showCue('s' + i, Math.min(fi, fo), (1 - easeOut(fi)) * 16); });
   if (tn < 1.6) shotOpen(tn);
   else if (tn < 5.4) shotTease(tn);
   else {
-    const t = warp(tn);
+    let t = warp(tn);
+    const wb = ramp(tn, 5.9, 6.6) * (1 - ramp(tn, 17.6, 18.3));
+    if (wb > 0) { let m = 0; for (let k = -6; k <= 6; k++) m += warp(tn + k * .1); t = lerp(t, m / 13, wb); }
     if (t < T.end) { camSpline(t, MATCAM); if (t < T.chip + 2.2) shotMatrix(t); if (t >= T.chip) shotChip(t); }
     else shotEnd(t);
   }
@@ -534,10 +539,10 @@ function setTime(tn) {
 // ---- 开场 0–1.6：手机卡在「空气｜」，镜头穿进去
 function shotOpen(t) {
   drawScreen({ n: IDX_QI + 1, glow: .7 + .3 * Math.sin(t * 6), cursor: (Math.floor(t * 3) % 2) ? 1 : .15 });
-  const A = { p: v3(1.8, 13.4, 32), l: v3(-.2, 12.8, 0), f: 36 }, C = { p: v3(.3, 10.4, 6), l: v3(-.6, 10.0, 0), f: 32 };
+  const A = { p: v3(1.8, 12.6, 32), l: v3(-.2, 12.0, 0), f: 36 }, C = { p: v3(.3, 9.4, 6), l: v3(-.6, 9.0, 0), f: 32 };
   camPath(ease(ramp(t, 0, .9)) * .12 + easeIn(ramp(t, .9, 1.6)) * .88, A, C);
   focusOn(phone.position.clone().add(v3(0, 0, 1)), .001, .012);
-  showCue('q', 1 - ramp(t, .95, 1.2), -ramp(t, .95, 1.2) * 20);
+  showCue('q', 1 - ramp(t, 1.2, 1.45), -ramp(t, 1.2, 1.45) * 20);
 }
 // ---- 开场 1.6–5.4：芯片里，数据慢慢爬进来，计算单元一闪
 const TEASECAM = { a: { p: chipPt(5, 23, 29), l: chipPt(0, 2.8, 12), f: 36 }, b: { p: chipPt(2, 18, 20), l: chipPt(0, 3, 6), f: 36 } };
@@ -548,10 +553,12 @@ function shotTease(t) {
   setPackets(t, (u, hi, l, n) => Math.min(1, u * 5, (1 - u) * 5) * (hash(l * 3 + n * 11 + hi) < .85 ? 1 : 0) * (1 - ramp(t, 3.75, 3.95)), 0);
   setSMs(() => t < FL ? .02 : Math.max(.02, t < FL + 1 / 30 ? 1.2 : Math.exp(-(t - FL) / .14)));
   focusOn(chipPt(0, 3, lerp(15, 10, ramp(t, 1.6, 5.4))), .0011, .012);
-  tagHBM.innerHTML = '内存（HBM）'; tagDIE.innerHTML = '计算单元';
-  placeTag(tagHBM, project(CHIP, v3(hbmPos[4][0] - 2, zInt + HBM.h, hbmPos[4][1] - 2)), -60, 30);
-  placeTag(tagDIE, project(CHIP, v3(0, zDie, 2)), -80, -120);
-  const a = ramp(t, 1.9, 2.2) * (1 - ramp(t, 5.0, 5.3)); tagHBM.style.opacity = a; tagDIE.style.opacity = a;
+  tagHBM.innerHTML = '内存（HBM）'; tagDIE.innerHTML = '服务器里的 AI 芯片<br><span style="font-size:30px;font-weight:400">计算单元（示意）</span>';
+  const ph = project(CHIP, v3(hbmPos[4][0] - 2, zInt + HBM.h, hbmPos[4][1] - 2));
+  tagHBM.style.left = clamp(ph.x - 60, 40, 1040 - tagHBM.offsetWidth) + 'px'; tagHBM.style.top = Math.min(ph.y - 90, 1090) + 'px';
+  placeTag(tagDIE, project(CHIP, v3(0, zDie, 2)), -150, -150);
+  const a = ramp(t, 1.9, 2.2) * (1 - ramp(t, 5.0, 5.3)); tagDIE.style.opacity = a;
+  tagHBM.style.opacity = a; if (ph.y - 90 > 1090) tagHBM.innerHTML = '内存（HBM）↓';
 }
 
 // ---- 开场：手机 + 「算 vs 搬」时间轨
@@ -591,6 +598,8 @@ function shotMatrix(t) {
   // 向量牌：飞出 → 竖排 → 向后倒下，平躺在第 0 行上方
   const yHover = MATO.y + 2.2;
   const fall = ease(ramp(t, 9.5, 10.5));
+  QI.visible = t < T.vec + .7;
+  if (QI.visible) { const u = ramp(t, T.vec, T.vec + .6); QI.position.set(VX0, MATO.y + 11, FZ + 18); QI.lookAt(camera.position); QI.scale.setScalar(1 + u * 1.2); QI.material.opacity = 1 - easeIn(u); }
   VEC.forEach((v, k) => {
     v.visible = t < T.scale + .9;
     if (!v.visible) return;
@@ -693,7 +702,7 @@ function shotMatrix(t) {
   else if (t < T.score) focusOn(lerp(0, 1, ramp(t, T.scale, T.scale + 3)) > .5 ? M(0, 14, 0) : M(-8, 2, 10), .0008, .01);
   else if (t < T.chip) focusOn(v3(MATO.x, TOPY + 6, SCORE.position.z), .001, .012);
   showCue('n_tok', ramp(t, T.vec + .4, T.vec + .8) * (1 - ramp(t, T.mac - .2, T.mac)));
-  showCue('n_ops', ramp(t, T.scale + .6, T.scale + 1.0) * (1 - ramp(t, T.scale + 2.4, T.scale + 2.6)));
+  showCue('n_ops', ramp(TN, 12.5, 12.8) * (1 - ramp(TN, 15.0, 15.3)));
 }
 
 function shotScore(t) {
