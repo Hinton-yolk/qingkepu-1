@@ -608,7 +608,7 @@ function shotOpen(t) {
   const A = OPENA;
   const B = { p: cwq.clone().add(v3(-1.2, -.6, 15)), l: cwq.clone().add(v3(-1.6, -.4, 0)), f: 34 };
   const D = { p: cwq.clone().add(v3(-.5, -.5, 11)), l: cwq.clone().add(v3(-.7, -.5, 0)), f: 34 };
-  if (t < 5.0) camPath(ease(ramp(t, .3, 5.0)), A, B); else camPath(smooth(ramp(t, 5.0, 7.3)), B, D);
+  if (t < 5.0) camPath(ramp(t, 0, 5.0) * .2 + ease(ramp(t, 0, 5.0)) * .8, A, B); else camPath(smooth(ramp(t, 5.0, 7.3)), B, D);
   const crash = Math.pow(ramp(t, 7.3, 7.8), 3);
   if (crash > 0) camAt(camera.position.clone().lerp(cwq.clone().add(v3(0, 0, 1.2)), crash), cwq.clone().add(v3(-.3, -.2, 0)).lerp(cwq, crash), 34 - 8 * crash);
   focusOn(cwq, .001, .012);
