@@ -389,37 +389,38 @@ const ov = document.getElementById('ov');
 const cueEls = new Map();
 function cue(id, html, cls, top, extra = '') { const el = document.createElement('div'); el.className = 'cue ' + cls; el.style.cssText = `top:${top}px;${extra}`; el.innerHTML = html; ov.appendChild(el); cueEls.set(id, el); return el; }
 function showCue(id, a, dy = 0) { const el = cueEls.get(id); el.style.opacity = a; el.style.transform = `translateY(${dy}px)`; }
-const SUBS = [
+const SUBS = [ // 新时间轴（V6.1，53.1 秒）
   [0.0, 2.4, '芯片最花时间的，<span class="g">不是算</span>。'],
-  [2.4, 4.6, '理论上，算出一个 token<br>不到 <span class="g">0.02 毫秒</span>；'],
-  [4.6, 6.8, '可把要用的数搬过来，<br>要约 <span class="c">4.5 毫秒</span>。'],
-  [6.8, 9.8, '最新的 token，<br>先变成<span class="g">一长串数字</span>，'],
-  [9.8, 13.0, '再和模型存的数，<br>一对一对<span class="g">相乘</span>、<span class="g">加</span>起来。'],
-  [13.0, 15.0, '乘、加、乘、加……'],
-  [15.0, 20.2, '80 亿参数的模型，每个 token<br>要做约 <span class="g">75 亿次乘加</span>，<br>一层接一层。'],
-  [20.2, 24.4, '最后给 12 万多个候选打分，<br>按分数挑出下一个 token。'],
-  [24.4, 27.0, '这些数，存在旁边的<br>内存 <span class="g">HBM</span> 里：'],
-  [27.0, 29.6, '约 <span class="g">15 GB</span>；<br>芯片上只放得下几十 MB。'],
-  [29.6, 31.8, '每个 token，<br>都得<span class="c">重搬一遍</span>。'],
-  [31.8, 36.3, '放慢 1000 倍看：<br>搬，要 <span class="c">4.5 秒</span>——'],
-  [36.45, 38.4, '算，<span class="g">一闪</span>就完。'],
-  [38.4, 40.6, '计算单元大多时间，<br>都在<span class="c">等数</span>。'],
-  [40.6, 44.2, '于是服务器把<br>很多人的问题拼在一起：'],
-  [44.2, 47.6, '模型的数搬一趟，<br><span class="g">几十个人一起用</span>。'],
-  [47.6, 50.6, '不拼，模型的数要搬 32 趟；<br>拼在一起，只搬 <span class="g">1 趟</span>。'],
-  [50.6, 54.4, '所以 AI 芯片旁边，要贴满<br><span class="g">带宽最高</span>（每秒搬得最多）的内存。'],
+  [2.4, 4.0, '是<span class="c">等</span>数从内存搬过来——'],
+  [4.0, 5.4, '算，只要<span class="g">一闪</span>。'],
+  [5.4, 8.0, '最新的 token，<br>先变成<span class="g">一长串数字</span>，'],
+  [8.0, 11.0, '再和模型存的数，<br>一对一对<span class="g">相乘</span>、<span class="g">加</span>起来。'],
+  [11.0, 12.4, '乘、加、乘、加……'],
+  [12.4, 15.3, '每个 token，约 <span class="g">75 亿次乘加</span>，<br>一层接一层。'],
+  [15.3, 18.5, '给 12 万多个候选打分，<br>挑出下一个 token。'],
+  [18.5, 21.1, '这些数，存在旁边的<br>内存 <span class="g">HBM</span> 里：'],
+  [21.1, 23.7, '约 <span class="g">15 GB</span>；<br>芯片上只放得下几十 MB。'],
+  [23.7, 25.9, '每个 token，<br>都得<span class="c">重搬一遍</span>。'],
+  [25.9, 30.4, '放慢 1000 倍看：<br>搬，要 <span class="c">4.5 秒</span>——'],
+  [30.55, 32.5, '算，<span class="g">一闪</span>就完。'],
+  [32.5, 34.7, '计算单元大多时间，<br>都在<span class="c">等数</span>。'],
+  [34.7, 38.3, '于是服务器把很多人的问题<br>放在<span class="g">一起算</span>：'],
+  [38.3, 41.7, '模型的数搬一趟，<br><span class="g">几十个人一起用</span>。'],
+  [41.7, 44.7, '分开算，模型的数要搬 32 趟；<br>一起算，只搬 <span class="g">1 趟</span>。'],
+  [44.7, 48.5, '所以 AI 芯片旁边，要贴满<br><span class="g">带宽最高</span>（每秒搬得最多）的内存。'],
 ];
+
 SUBS.forEach(([a, b, h], i) => cue('s' + i, h, 'sub', 1270));
-cue('q', 'AI 思考时，<br><span class="g">芯片</span>在忙什么？', 'big', 250);
+cue('q', 'AI 打下一个字前，<br><span class="g">在等什么</span>？', 'big', 240);
 cue('end', 'AI 思考时，<br>芯片最花时间的<br>不是算——<span class="g">是搬</span>。', 'big', 150, 'font-size:94px');
 const NOTE = (s) => `<span style="background:rgba(12,14,44,.66);padding:4px 16px;border-radius:10px">${s}</span>`;
 cue('n_tease', NOTE('理论下限 · 80 亿参数模型 · BF16 · 一块 H100 SXM · 只服务一个人'), 'note', 1520, 'font-size:28px');
 cue('n_tokdef', NOTE('token：AI 每次吐出的一小段（这里画成一个字，示意）'), 'note', 1572, 'font-size:28px');
-cue('n_tok', NOTE('实际变成 4096 个数，这里画 8 个'), 'note', 1520, 'font-size:30px');
-cue('n_ops', NOTE('高度 = 数的大小，颜色分正负')+'<br>'+NOTE('另有和前文比对、softmax 等运算，上下文越长越多'), 'note', 1500, 'font-size:28px;line-height:1.7');
+cue('n_tok', NOTE('token：AI 每次吐出的一小段（这里画成一个字）')+'<br>'+NOTE('实际变成 4096 个数，这里画 8 个'), 'note', 1500, 'font-size:28px;line-height:1.7');
+cue('n_ops', NOTE('80 亿参数的模型 · 高度 = 数的大小，颜色分正负')+'<br>'+NOTE('另有和前文比对、softmax 等运算，上下文越长越多'), 'note', 1500, 'font-size:28px;line-height:1.7');
 cue('n_scr', NOTE('共 128256 个候选 · 分数为示意'), 'note', 1520, 'font-size:30px');
 cue('n_hbm', NOTE('15 GB ≈ 75 亿个数 × 2 字节（嵌入表不计）· 厚度、间距为示意'), 'note', 1520, 'font-size:28px');
-cue('n_slow', NOTE('示意：实际边搬边算，算的时间攒到最后一起画'), 'note', 1520, 'font-size:29px');
+cue('n_slow', NOTE('理论下限 · 80 亿参数模型 · BF16 · 一块 H100 SXM · 只服务一个人')+'<br>'+NOTE('示意：实际边搬边算，算的时间攒到最后一起画'), 'note', 1500, 'font-size:27px;line-height:1.7');
 cue('n_batch', NOTE('业内叫「批处理」· 8 张卡代表 32 人')+'<br>'+NOTE('各人的上下文缓存仍要各读各的，吞吐不一定同比增长'), 'note', 1500, 'font-size:28px;line-height:1.7');
 cue('n_end', NOTE('说的是：逐个 token 生成、同时服务的人不太多时'), 'note', 515, 'font-size:32px');
 cue('n_lay', '', 'note', 1520, 'font-size:30px');
@@ -431,7 +432,7 @@ const lblMac = document.createElement('div'); lblMac.className = 'tag eq'; lblMa
 const TL = document.createElement('div'); TL.style.cssText = 'position:absolute;left:0;top:200px;width:1080px;height:520px;opacity:0';
 TL.innerHTML = `<div id="tlbg" style="position:absolute;left:70px;top:-30px;width:940px;height:520px;border-radius:30px;background:rgba(12,14,44,.62);border:1px solid rgba(255,255,255,.08)"></div>
  <div id="clk" style="position:absolute;left:110px;top:0;font-weight:700;font-size:34px;color:#cfd6ff;opacity:0">
-   <span style="background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);padding:4px 16px;border-radius:24px">慢放 1000 倍 · 理论下限</span>
+   <span style="background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);padding:4px 16px;border-radius:24px">慢放 1000 倍 · 演示时间</span>
    <span id="clkv" class="eq" style="margin-left:22px;font-size:60px;color:#fff;vertical-align:-6px">0.00 毫秒</span></div>
  <div class="row" id="rA" style="position:absolute;left:110px;top:100px;width:860px">
    <div id="rAl" class="tll">算</div>
@@ -505,22 +506,52 @@ function flashAmp(t) { let a = 0; for (const [c, k] of CUTS) { if (t < c && t > 
 function hideAll() {
   for (const [id] of cueEls) showCue(id, 0);
   [tagTok, tagHBM, tagDIE, lblMac].forEach(e => e.style.opacity = 0); TL.style.opacity = 0;
+  tagDIE.innerHTML = '计算芯片<br><span style="font-size:30px;font-weight:400">在这里乘、加（版图示意）</span>';
   VEC.forEach(v => v.visible = false); PROD.forEach(p => p.visible = false); VROW.visible = false;
   MAT.visible = false; SLABS.forEach(s => { s.visible = false; s.userData.shards.forEach(h => h.visible = false); }); SCORE.visible = false;
   CARDS.forEach(c => c.visible = false); threads.visible = false;
   setPackets(0, () => 0, 0); setSMs(() => 0); setHBM(() => 0);
 }
-function setTime(t) {
+// V6.1：新时间轴 tn → 场景时间 s（开场重做；矩阵段加速；之后整体提前 5.9 秒）
+const WK = [[5.4, 6.8], [8.0, 9.8], [11.0, 13.0], [12.4, 15.0], [15.3, 20.2], [18.5, 24.4]];
+const SHIFT = 5.9, OUT_NEW = T.out - SHIFT;
+function warp(tn) { if (tn <= WK[0][0]) return WK[0][1]; for (let i = 0; i < WK.length - 1; i++) if (tn < WK[i + 1][0]) return lerp(WK[i][1], WK[i + 1][1], (tn - WK[i][0]) / (WK[i + 1][0] - WK[i][0])); return tn + SHIFT; }
+const CUTN = [[1.6, .9], [5.4, .9], [T.end - SHIFT, .8]];
+function flashN(t) { let a = 0; for (const [c, k] of CUTN) { if (t < c && t > c - .14) a = Math.max(a, k * Math.pow(ramp(t, c - .14, c), 2)); if (t >= c && t < c + .32) a = Math.max(a, k * Math.pow(1 - ramp(t, c, c + .32), 2)); } return a; }
+function setTime(tn) {
   hideAll();
-  SUBS.forEach(([a, b], i) => { const fi = ramp(t, a, a + .18), fo = 1 - ramp(t, b - .15, b); if (t >= a && t < b) showCue('s' + i, Math.min(fi, fo), (1 - easeOut(fi)) * 16); });
-  if (t < T.vec) shotPhone(t);
-  else if (t < T.end) {
-    camSpline(t, MATCAM);
-    if (t < T.chip + 2.2) shotMatrix(t);
-    if (t >= T.chip) shotChip(t);
-  } else shotEnd(t);
-  flashEl.style.opacity = flashAmp(t);
+  SUBS.forEach(([a, b], i) => { const fi = ramp(tn, a, a + .18), fo = 1 - ramp(tn, b - .15, b); if (tn >= a && tn < b) showCue('s' + i, Math.min(fi, fo), (1 - easeOut(fi)) * 16); });
+  if (tn < 1.6) shotOpen(tn);
+  else if (tn < 5.4) shotTease(tn);
+  else {
+    const t = warp(tn);
+    if (t < T.end) { camSpline(t, MATCAM); if (t < T.chip + 2.2) shotMatrix(t); if (t >= T.chip) shotChip(t); }
+    else shotEnd(t);
+  }
+  flashEl.style.opacity = flashN(tn);
   composer.render();
+}
+// ---- 开场 0–1.6：手机卡在「空气｜」，镜头穿进去
+function shotOpen(t) {
+  drawScreen({ n: IDX_QI + 1, glow: .7 + .3 * Math.sin(t * 6), cursor: (Math.floor(t * 3) % 2) ? 1 : .15 });
+  const A = { p: v3(1.8, 13.4, 32), l: v3(-.2, 12.8, 0), f: 36 }, C = { p: v3(.3, 10.4, 6), l: v3(-.6, 10.0, 0), f: 32 };
+  camPath(ease(ramp(t, 0, .9)) * .12 + easeIn(ramp(t, .9, 1.6)) * .88, A, C);
+  focusOn(phone.position.clone().add(v3(0, 0, 1)), .001, .012);
+  showCue('q', 1 - ramp(t, .95, 1.2), -ramp(t, .95, 1.2) * 20);
+}
+// ---- 开场 1.6–5.4：芯片里，数据慢慢爬进来，计算单元一闪
+const TEASECAM = { a: { p: chipPt(5, 23, 29), l: chipPt(0, 2.8, 12), f: 36 }, b: { p: chipPt(2, 18, 20), l: chipPt(0, 3, 6), f: 36 } };
+function shotTease(t) {
+  camPath(ease(ramp(t, 1.6, 5.4)) * .85 + (1 - Math.exp(-(t - 1.6) * 6)) * .15, TEASECAM.a, TEASECAM.b);
+  const FL = 4.0;
+  setHBM((i, l) => l === 0 ? .1 : .42 + .1 * Math.sin(t * 7 + i * 1.3));
+  setPackets(t, (u, hi, l, n) => Math.min(1, u * 5, (1 - u) * 5) * (hash(l * 3 + n * 11 + hi) < .85 ? 1 : 0) * (1 - ramp(t, 3.75, 3.95)), 0);
+  setSMs(() => t < FL ? .02 : Math.max(.02, t < FL + 1 / 30 ? 1.2 : Math.exp(-(t - FL) / .14)));
+  focusOn(chipPt(0, 3, lerp(15, 10, ramp(t, 1.6, 5.4))), .0011, .012);
+  tagHBM.innerHTML = '内存（HBM）'; tagDIE.innerHTML = '计算单元';
+  placeTag(tagHBM, project(CHIP, v3(hbmPos[4][0] - 2, zInt + HBM.h, hbmPos[4][1] - 2)), -60, 30);
+  placeTag(tagDIE, project(CHIP, v3(0, zDie, 2)), -80, -120);
+  const a = ramp(t, 1.9, 2.2) * (1 - ramp(t, 5.0, 5.3)); tagHBM.style.opacity = a; tagDIE.style.opacity = a;
 }
 
 // ---- 开场：手机 + 「算 vs 搬」时间轨
@@ -624,7 +655,7 @@ function shotMatrix(t) {
     const k = mt < 2.0 ? 0 : Math.min(NV - 1, Math.floor((mt - 2.0) / .16) + 1);
     let s = 0; for (let q = 0; q <= k; q++) s += wv[0][FC - 1 - q] * vecVals[q];
     lblMac.innerHTML = mt < 2.0 ? `<span class="g">${fmt(vecVals[0])}</span> × ${fmt(wv[0][FC - 1])} = <span class="g">${fmt(vecVals[0] * wv[0][FC - 1])}</span>` : `累加 <span class="g">${fmt(s)}</span>`;
-    lblMac.style.opacity = ramp(mt, 1.05, 1.3) * (1 - ramp(mt, 2.9, 3.2)); lblMac.style.left = (540 - lblMac.offsetWidth / 2) + 'px'; lblMac.style.top = '300px';
+    lblMac.style.opacity = ramp(mt, 1.05, 1.3) * (1 - ramp(mt, 1.85, 2.0)); lblMac.style.left = (540 - lblMac.offsetWidth / 2) + 'px'; lblMac.style.top = '300px';
   }
   // 拉远：整排向量 40 个
   const ext = ramp(t, T.scale + .3, T.scale + 1.5);
@@ -653,7 +684,7 @@ function shotMatrix(t) {
     if (t > T.chip + 2.2) s.visible = false;
   });
   const layersDone = SLABS.reduce((n, s, k) => n + (t >= LT(k) ? 1 : 0), 0);
-  if (t > T.scale + 2.6 && t < T.score) { cueEls.get('n_lay').innerHTML = NOTE(`第 <b class="eq">${layersDone}</b> / 32 层`); showCue('n_lay', ramp(t, T.scale + 2.7, T.scale + 2.9) * (1 - ramp(t, T.score - .2, T.score))); }
+  if (t > T.scale + 2.6 && t < T.score) { cueEls.get('n_lay').innerHTML = NOTE(`第 <b class="eq">${layersDone}</b> / 32 层`);  }
   // 打分
   if (t >= T.score - .3) shotScore(t);
   // 镜头焦点
@@ -730,25 +761,25 @@ function shotChip(t) {
   const batchTL = ramp(t, 48.3, 48.6) * (1 - ramp(t, T.outro + .2, T.outro + .6));
   TL.style.opacity = Math.max(slowTL, batchTL);
   if (slowTL > 0) {
-    $('clk').style.opacity = 1; const ms = ramp(t, XF1[0], XF1[1]) * 4.5; $('clkv').textContent = ms.toFixed(2) + ' 毫秒';
+    $('clk').style.opacity = 1; const ms = ramp(t, XF1[0], XF1[1]) * 4.5; $('clkv').textContent = ms.toFixed(2) + ' 秒';
     $('rA').style.top = '290px'; $('rB').style.top = '100px'; $('rB').style.opacity = 1;
     $('rBl').textContent = '搬：15 GB ÷ 3.35 TB/s'; $('rBf').style.width = ramp(t, XF1[0], XF1[1]) * BW + 'px'; $('rBg').style.width = 0;
-    $('rBv').textContent = t > XF1[1] - .05 ? '4.5 毫秒' : ''; $('rBv').style.opacity = 1;
+    $('rBv').textContent = t > XF1[1] - .05 ? '= 实际约 4.5 毫秒（理论下限）' : ''; $('rBv').style.opacity = 1;
     $('rAl').textContent = '算：75 亿次乘加（150 亿次运算）'; $('rA').style.opacity = ramp(t, FL1 - .2, FL1);
     $('rAf').style.background = '#ffc449'; $('rAk').style.width = 0; $('rAf').style.width = (t >= FL1 ? 3 : 0) + 'px'; $('rAh').style.left = '-20px'; $('rAh').style.opacity = t >= FL1 ? Math.exp(-(t - FL1) / .5) : 0;
-    $('rAv').textContent = '0.015 毫秒（峰值算力）'; $('rAv').style.opacity = ramp(t, FL1, FL1 + .2);
+    $('rAv').textContent = '一闪 = 实际约 0.015 毫秒（峰值算力）'; $('rAv').style.opacity = ramp(t, FL1, FL1 + .2);
     TL.querySelectorAll('#rBs div').forEach(d => d.style.opacity = 0);
     showCue('n_slow', ramp(t, XF1[0] + .6, XF1[0] + 1.0) * (1 - ramp(t, 40.2, 40.6)));
   }
   if (batchTL > 0 && t >= T.batch) {
     $('clk').style.opacity = 0; $('rA').style.top = '100px'; $('rB').style.top = '290px';
     // 上：拼在一起，搬 1 趟；下：不拼，32 个人各搬一趟
-    $('rAl').textContent = '拼在一起：模型的数搬 1 趟'; $('rA').style.opacity = 1;
+    $('rAl').textContent = '一起算：模型的数搬 1 趟'; $('rA').style.opacity = 1;
     const u1 = ramp(t, 48.5, 48.8);
     $('rAf').style.width = (u1 * BW / 32) + 'px'; $('rAf').style.background = 'linear-gradient(90deg,#ff9a5c,#ff6f55)'; $('rAh').style.opacity = 0;
     $('rAk').style.left = (BW / 32) + 'px'; $('rAk').style.width = (ramp(t, 48.8, 49.0) * 14) + 'px';
     $('rAv').textContent = '1 趟，够 32 人用（斜纹：各人的上下文）'; $('rAv').style.opacity = ramp(t, 48.8, 49.1);
-    $('rBl').textContent = '不拼：模型的数搬 32 趟'; $('rB').style.opacity = ramp(t, 48.9, 49.2);
+    $('rBl').textContent = '分开算：模型的数搬 32 趟'; $('rB').style.opacity = ramp(t, 48.9, 49.2);
     const u2 = ramp(t, 49.0, 50.4); $('rBf').style.width = u2 * BW + 'px'; $('rBg').style.width = 0;
     TL.querySelectorAll('#rBs div').forEach((d, i) => d.style.opacity = u2 * 32 > i + 1 ? 1 : 0);
     $('rBv').textContent = ''; $('rBv').style.opacity = 1;
