@@ -376,10 +376,29 @@ const dieTex = canvasTex(1120, 960, (g, w, h) => {
     g.fillStyle = 'rgba(180,190,255,.25)'; g.fillRect(X + ww * .1, Y + hh * .5, ww * .8, 1.5);
   }
 });
-const dieMatTop = new THREE.MeshPhysicalMaterial({ map: dieTex, metalness: .55, roughness: .22, clearcoat: .8, clearcoatRoughness: .08, iridescence: .45, iridescenceIOR: 1.6, iridescenceThicknessRange: [200, 500] });
+// V6.3：硅片表面的发光走线（计算单元之间的互连、L2、边缘密封环），等待时冷紫色缓慢呼吸
+const dieGlowTex = canvasTex(1120, 960, (g, w, h) => {
+  const S = w / DIE.x; g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(165,145,255,1)'; g.lineWidth = 3;
+  for (let r = 0; r <= SMR; r++) { const q = smRect(Math.min(r, SMR - 1), 0); const y = (q.z + (r === SMR ? q.h / 2 + .25 : -q.h / 2 - .25) + DIE.z / 2) * S; g.beginPath(); g.moveTo(1.0 * S, y); g.lineTo((DIE.x - 1.0) * S, y); g.stroke(); }
+  for (let c = 0; c <= SMC; c++) { const q = smRect(0, Math.min(c, SMC - 1)); const x = (q.x + (c === SMC ? q.w / 2 + .13 : -q.w / 2 - .13) + DIE.x / 2) * S; g.beginPath(); g.moveTo(x, 1.2 * S); g.lineTo(x, (DIE.z - 1.2) * S); g.stroke(); }
+  for (let r = 0; r <= SMR; r++) for (let c = 0; c <= SMC; c++) { const q = smRect(Math.min(r, SMR - 1), Math.min(c, SMC - 1)); g.fillStyle = 'rgba(220,210,255,1)';
+    g.beginPath(); g.arc((q.x + (c === SMC ? q.w / 2 + .13 : -q.w / 2 - .13) + DIE.x / 2) * S, (q.z + (r === SMR ? q.h / 2 + .25 : -q.h / 2 - .25) + DIE.z / 2) * S, 3, 0, 7); g.fill(); }
+  const l2 = smRect(5, 0); const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(120,100,255,.2)'); gr.addColorStop(.5, 'rgba(150,130,255,.75)'); gr.addColorStop(1, 'rgba(120,100,255,.2)');
+  g.fillStyle = gr; g.fillRect(1.1 * S, (l2.z + DIE.z / 2 - .95) * S, (DIE.x - 2.2) * S, .7 * S);
+  g.strokeStyle = 'rgba(170,150,255,.8)'; g.lineWidth = 4; g.strokeRect(.45 * S, .45 * S, (DIE.x - .9) * S, (DIE.z - .9) * S);
+});
+const dieMatTop = new THREE.MeshPhysicalMaterial({ map: dieTex, metalness: .6, roughness: .18, clearcoat: 1, clearcoatRoughness: .05, iridescence: .85, iridescenceIOR: 1.8, iridescenceThicknessRange: [180, 620],
+  emissive: new THREE.Color('#ffffff'), emissiveMap: dieGlowTex, emissiveIntensity: .5 });
+const dieLight = new THREE.PointLight('#c8b8ff', 0, 70, 1.6); dieLight.position.set(C0.x + 4, 16, C0.z + 10); scene.add(dieLight);
+const RIPPLE = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 96), new THREE.MeshBasicMaterial({ color: '#ffd98a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+RIPPLE.rotation.x = -Math.PI / 2; RIPPLE.visible = false;
 const dieMatSide = new THREE.MeshStandardMaterial({ color: '#2a2f52', metalness: .6, roughness: .3 });
 const die = new THREE.Mesh(new THREE.BoxGeometry(DIE.x, DIE.h, DIE.z), [dieMatSide, dieMatSide, dieMatTop, dieMatSide, dieMatSide, dieMatSide]);
-die.position.y = zInt + DIE.h / 2; CHIP.add(die);
+die.position.y = zInt + DIE.h / 2; CHIP.add(die); RIPPLE.position.set(0, zDie + .06, 0); CHIP.add(RIPPLE);
+// 硅片边缘一圈细细的冷光
+{ const em = new THREE.MeshBasicMaterial({ color: '#9b8cff', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }); globalThis.DIE_EDGE = em;
+  for (const [w, d, x, z] of [[DIE.x + .1, .1, 0, DIE.z / 2], [DIE.x + .1, .1, 0, -DIE.z / 2], [.1, DIE.z + .1, DIE.x / 2, 0], [.1, DIE.z + .1, -DIE.x / 2, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, .06, d), em); m.position.set(x, zDie + .01, z); CHIP.add(m); } }
 const SMO = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), SMR * SMC);
 { let k = 0; for (let r = 0; r < SMR; r++) for (let c = 0; c < SMC; c++, k++) { const q = smRect(r, c); _q.setFromAxisAngle(v3(1, 0, 0), -Math.PI / 2); _m.compose(_p.set(q.x, zDie + .03, q.z), _q, _s.set(q.w, q.h, 1)); SMO.setMatrixAt(k, _m); SMO.setColorAt(k, _c.setRGB(0, 0, 0)); } }
 CHIP.add(SMO);
@@ -572,7 +591,7 @@ function hideAll() {
   for (const [id] of cueEls) showCue(id, 0);
   [tagTok, tagHBM, tagDIE, lblMac].forEach(e => e.style.opacity = 0); TL.style.opacity = 0;
   tagDIE.innerHTML = '计算芯片<br><span style="font-size:30px;font-weight:400">在这里乘、加（版图示意）</span>';
-  QI.visible = false; VEC.forEach(v => v.visible = false); PROD.forEach(p => p.visible = false); VROW.visible = false;
+  bloom.strength = .38; dieLight.intensity = 0; RIPPLE.visible = false; QI.visible = false; VEC.forEach(v => v.visible = false); PROD.forEach(p => p.visible = false); VROW.visible = false;
   MAT.visible = false; SLABS.forEach(s => { s.visible = false; s.userData.shards.forEach(h => h.visible = false); }); SCORE.visible = false;
   CARDS.forEach(c => c.visible = false); threads.visible = false;
   setPackets(0, () => 0, 0); setSMs(() => 0); setHBM(() => 0);
@@ -808,13 +827,30 @@ function shotChip(t) {
   setPackets(t, (u, hi, l, n) => g * Math.min(1, u * 5, (1 - u) * 5) * (hash(l * 3 + n * 11 + hi) < .85 ? 1 : 0), kv * .9);
   // 计算单元
   setSMs((r, c) => {
-    if (t < T.slow) return .06 * ramp(t, T.chip + 2, T.chip + 3) * (.6 + .4 * Math.sin(t * 2 + c * .4 + r * .3));
-    if (t < FL1) return .02;
-    if (t < T.batch) { const f = t < FL1 + 1 / 30 ? 1.2 : Math.exp(-(t - FL1) / .12); return Math.max(.02, f); }
+    const idle = () => _cc.copy(VIOLET).multiplyScalar(.22 + .1 * Math.sin(t * 2.2 - c * .5 - r * .35));
+    if (t < T.slow) return t < T.chip + 2 ? .0 : idle();
+    if (t < FL1) return idle();
+    if (t < T.batch) { // 一闪：从中心向外的一道金白波（0.1 秒内扫过全片），之后余辉
+      const q = smRect(r, c), d = Math.hypot(q.x / (DIE.x / 2), q.z / (DIE.z / 2)) / 1.414, ta = FL1 + d * .1, dt = t - ta;
+      if (dt < 0) return idle();
+      const f = 1.25 * Math.exp(-dt / .16) + .45 * Math.exp(-dt / .7);
+      return _cc.copy(GOLD).lerp(WHITEHOT, .6 * clamp(Math.exp(-dt / .06))).multiplyScalar(Math.max(f, .1)).add(_c2.copy(VIOLET).multiplyScalar(.1 * clamp(dt / 1.2))); }
     if (t >= CB[0] && t < CB[1] + .5) { const on = ramp(t, CB[0], CB[0] + .05) * (1 - ramp(t, CB[1], CB[1] + .35)); const hue = SMHUE[(r * 3 + c) % 8]; return _cc.copy(hue).lerp(GOLD, .35).multiplyScalar(on * 1.2 * (.85 + .15 * Math.sin(t * 40 + c))); }
     if (t >= T.outro) return .18 + .12 * Math.sin(t * 6 - c * .5 - r * .4);
-    return .02;
+    return idle();
   });
+  // 硅片：冷紫色呼吸；一闪时整片表面走线变金、一圈涟漪扩散、辉光和镜头轻震
+  const fl = t >= FL1 && t < T.batch ? Math.exp(-(t - FL1) / .3) : 0;
+  const fb = t >= CB[0] && t < CB[1] + .6 ? ramp(t, CB[0], CB[0] + .05) * (1 - ramp(t, CB[1], CB[1] + .5)) : 0;
+  dieMatTop.emissiveIntensity = (1.1 + .35 * Math.sin(t * 2.2)) * ramp(t, T.chip + 1.5, T.chip + 3) + 1.4 * fl + .9 * fb;
+  dieMatTop.emissive.copy(WHITEHOT).lerp(GOLD, Math.max(fl, fb) > .05 ? 1 : 0);
+  DIE_EDGE.opacity = .35 + .2 * Math.sin(t * 2.2) + .6 * Math.max(fl, fb);
+  dieLight.intensity = (90 + 25 * Math.sin(t * 2.2)) * ramp(t, T.chip + 1.5, T.chip + 3) + 140 * fl + 80 * fb;
+  dieLight.color.copy(VIOLET).lerp(GOLD, Math.max(fl, fb));
+  RIPPLE.visible = t >= FL1 && t < FL1 + .7;
+  if (RIPPLE.visible) { const u = (t - FL1) / .7; RIPPLE.scale.setScalar(2 + easeOut(u) * 26); RIPPLE.material.opacity = (1 - u) * .9; }
+  bloom.strength = .38 + .5 * fl + .25 * fb;
+  if (t >= FL1 && t < FL1 + .3) { const k = Math.exp(-(t - FL1) / .08); camera.position.add(v3(Math.sin(t * 173) * .12 * k, Math.sin(t * 211) * .1 * k, 0)); }
   // 标签
   if (ct > 1.6 && ct < 3.6) {
     tagHBM.innerHTML = '内存 HBM<br><span style="font-size:30px;font-weight:400">模型的数存在这里</span>';
@@ -877,7 +913,7 @@ function shotChip(t) {
   else if (t < T.batch) focusOn(chipPt(0, 3, 2), .0012, .012);
   else focusOn(chipPt(0, 8, 0), .0008, .01);
 }
-const _cc = new THREE.Color();
+const _cc = new THREE.Color(), _c2 = new THREE.Color(), VIOLET = new THREE.Color('#8f7bff'), WHITEHOT = new THREE.Color('#fff6e0');
 
 // ---- 结尾：回到手机
 function shotEnd(t) { // 从「气」里退出来，回到开场时的位置：走了一圈
