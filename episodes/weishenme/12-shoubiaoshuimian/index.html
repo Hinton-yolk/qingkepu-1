@@ -606,10 +606,10 @@ function phoneInset(t, a) {
 // ================================================================ v2.4 (user 12-02: 「文字和其他信息要素有点过多」): like EP.05 / EP.07 —
 // one big real thing on screen, one live line above it, one word for what the watch decides. No full-night chart in the middle.
 const STRIP = { x: 90, y: 670, w: 900, h: 210 };
-const MB = (() => { const r = mulberry32(31), b = []; let t = T.boxes - 3; while (t < T.hosp + 1) { b.push(t); t += t < T.spotDeep ? 0.8 : t < T.spotRem ? 1.12 : 0.42 + 0.5 * r(); } return b; })();
+const MB = (() => { const r = mulberry32(31), b = []; let t = T.boxes - 3; while (t < T.hosp + 1) { b.push(t); t += t < T.spotDeep ? 0.62 : t < T.spotRem ? 1.3 : 0.36 + 0.5 * r();   // light: brisk and even · deep: slow and even · REM: quick and uneven } return b; })();
 function heartAt(tt) {
   let v = 0; for (const b of MB) { const d = tt - b; if (d > -0.15 && d < 0.4) v += 1.3 * Math.exp(-((d / 0.05) ** 2)) + 0.4 * Math.exp(-(((d - 0.18) / 0.07) ** 2)); }
-  const br = tt < T.spotDeep ? 0.4 * Math.sin(TAU * tt / 3.6) : tt < T.spotRem ? 0.55 * Math.sin(TAU * tt / 5.2) : 0.5 * Math.sin(TAU * tt / 2.1 + 1.7 * Math.sin(1.7 * tt)) * (0.6 + 0.4 * Math.sin(1.9 * tt));
+  const br = tt < T.spotDeep ? 0.32 * Math.sin(TAU * tt / 3.0) : tt < T.spotRem ? 0.6 * Math.sin(TAU * tt / 6.0) : 0.5 * Math.sin(TAU * tt / 2.1 + 1.7 * Math.sin(1.7 * tt)) * (0.6 + 0.4 * Math.sin(1.9 * tt));
   return v + br;
 }
 function motionAt(tt) { const a = Math.sin(Math.PI * clamp((tt - T.play1) / (T.play1End + 0.2 - T.play1))); return a > 0 ? a * (0.7 * Math.sin(tt * 37) + 0.5 * Math.sin(tt * 61 + 1) + 0.3 * Math.sin(tt * 97)) : 0.03 * Math.sin(tt * 31); }
@@ -629,7 +629,7 @@ function liveStrip(t, a = 1) {
 }
 // what the watch decides, said in one word next to it
 function verdictAt(t) {
-  if (t < T.play1 + 0.55) return null; if (t < T.play2 + 0.45) return "醒着"; if (t < T.deep) return "睡着";
+  if (t < T.play1 + 0.55) return null; if (t < T.play2 + 0.45) return "醒着"; if (t < T.boxes + 0.6) return "睡着"; if (t < T.deep) return "浅睡";   // the question 「深睡浅睡怎么分」: a brisk, even heart = light first, then it slows = deep
   if (t < T.spotRem) return "深睡"; if (t < T.rem) return "?"; return "快速眼动";
 }
 function verdictPill(word, x, y, t, tChange) {
@@ -639,7 +639,7 @@ function verdictPill(word, x, y, t, tChange) {
   ctx.beginPath(); ctx.moveTo(-14, 49); ctx.lineTo(0, 72); ctx.lineTo(14, 49); ctx.fillStyle = "rgba(16,19,23,0.92)"; ctx.fill();
   ctx.font = font; ctx.fillStyle = "#F4F5F7"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(word, 0, 4); ctx.restore();
 }
-const VCHG = () => [T.play1 + 0.55, T.play2 + 0.45, T.deep, T.spotRem, T.rem];
+const VCHG = () => [T.play1 + 0.55, T.play2 + 0.45, T.boxes + 0.6, T.deep, T.spotRem, T.rem];
 function lastChange(t) { let c = 0; for (const x of VCHG()) if (t >= x) c = x; return c; }
 function sceneMech(t) {
   blanket(t);
