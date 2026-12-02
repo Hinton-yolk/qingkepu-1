@@ -545,7 +545,7 @@ function shotPhone(t) {
     TL.querySelectorAll('#rBs div').forEach(d => d.style.opacity = 0);
   }
   showCue('n_tease', ramp(t, 2.6, 3.0) * (1 - ramp(t, 6.4, 6.7))); showCue('n_tokdef', ramp(t, 2.6, 3.0) * (1 - ramp(t, 6.4, 6.7)));
-  if (last) { const p = projW(cw); tagTok.style.opacity = ramp(t, 2.4, 2.8) * (1 - ramp(t, 6.3, 6.6)); placeTag(tagTok, p, 34, 22); }
+  if (last) { const p = projW(cw); tagTok.style.opacity = ramp(t, 2.4, 2.8) * (1 - ramp(t, 6.3, 6.6)); tagTok.style.left = clamp(p.x + 44, 40, 1040 - tagTok.offsetWidth) + 'px'; tagTok.style.top = Math.min(p.y - tagTok.offsetHeight / 2 - 6, 1250 - tagTok.offsetHeight) + 'px'; }
 }
 
 // ---- 矩阵世界（6.8–26.6）
