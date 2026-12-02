@@ -259,10 +259,9 @@ function sceneMorning(t, t0, t1, chartT0) {
     ctx.save(); ctx.translate(540, c.y + c.h); ctx.scale(pop, pop); ctx.translate(-540, -(c.y + c.h));
     glass(() => { ctx.beginPath(); ctx.roundRect(c.x, c.y, c.w, c.h, 40); }, { tint: 0.5, rim: 2.4, a: ca });
     ctx.globalAlpha = ca;
-    const px = c.x + 250, pw = c.w - 290 - (t >= T.icons && t < T.end ? 100 : 0) * E.p3out(prog(t, T.icons, T.icons + 0.4)), py = c.y + 36, ph = c.h - 72;
+    const px = c.x + 250, pw = c.w - 290, py = c.y + 36, ph = c.h - 72;
     bandLabels(c.x + 225, py, ph, 1, { size: 44 });
     hypno(px, py, pw, ph, up, finalWatch);
-    if (t >= T.icons && t < T.end) icons(c.x + c.w - 70, py, ph, t);
     ctx.restore();
     // a thin leader from the card to the watch
     leader(pose.x, c.y + c.h + 6, pose.x, pose.y - 160 * pose.s * 0.75, ca, 0.6 * ca);
@@ -400,7 +399,7 @@ const WC = { x: 540, y: 925, s: 2.6 };    // the big watch (screen px per image 
 function diveK(t) { return E.p3io(prog(t, T.dive, T.diveEnd)); }
 function strips(t) {    // the two live signals under the watch: 动作, 心跳 · 呼吸
   const am = E.p3out(prog(t, T.chip + 0.2, T.chip + 0.6)), ah = E.p3out(prog(t, T.pulse - 0.2, T.pulse + 0.2)), fo = 1 - prog(t, T.night, T.night + 0.5);
-  const rows = [{ y: 1210, h: 100, a: am * fo, key: "m" }, { y: 1325, h: 115, a: ah * fo, key: "h" }];
+  const rows = [{ y: 1240, h: 150, a: am * fo * (1 - prog(t, T.led, T.led + 0.3)), key: "m" }, { y: 1240, h: 150, a: ah * fo, key: "h" }];   // one signal at a time
   for (const r of rows) {
     if (r.a <= 0.01) continue;
     glass(() => { ctx.beginPath(); ctx.roundRect(90, r.y, 900, r.h, 24); }, { tint: 0.5, rim: 2, a: r.a });
@@ -433,9 +432,8 @@ function sceneWatch(t) {
   const chip = sp(CHIP[0] * INS, CHIP[1] * INS), led = sp(0, 30);
   spotlight(chip[0], chip[1], 150, 150, st.chip * 0.8);
   if (t >= T.chip && t < T.night) { const k = E.p3out(prog(t, T.chip, T.chip + 0.35)); leader(250, 676, chip[0] - 40, chip[1] - 30, k); label(COPY.accel, 110, 662, t, T.chip, T.night, { size: 44 }); }
-  label(COPY.demo, 110, 1180, t, T.xray + 0.3, T.night, { size: 44, weight: 400 });
-  if (t >= T.led && t < T.night) { const k = E.p3out(prog(t, T.led, T.led + 0.35)); leader(860, 1150, led[0] + 70, led[1] + 10, k); label(COPY.ledNote, 1000, 1180, t, T.led, T.night, { size: 44, align: "right" }); }
-  label(COPY.someOnly, 1010, 648, t, T.pulse + 0.3, T.night, { size: 44, weight: 400, align: "right" });
+  label(COPY.demo, 110, 1200, t, T.xray + 0.3, T.chip + 0.6, { size: 44, weight: 400 });
+  if (t >= T.led && t < T.night) { const k = E.p3out(prog(t, T.led, T.led + 0.35)); leader(860, 1150, led[0] + 70, led[1] + 10, k); label(COPY.ledNote, 1000, 1200, t, T.led, T.night, { size: 44, align: "right" }); }
 }
 
 // ================================================================ scene D: one night on one card — 动作 / 心跳·呼吸 / 阶梯图
@@ -605,6 +603,85 @@ function phoneInset(t, a) {
   ctx.restore();
 }
 
+// ================================================================ v2.4 (user 12-02: 「文字和其他信息要素有点过多」): like EP.05 / EP.07 —
+// one big real thing on screen, one live line above it, one word for what the watch decides. No full-night chart in the middle.
+const STRIP = { x: 90, y: 670, w: 900, h: 210 };
+const MB = (() => { const r = mulberry32(31), b = []; let t = T.boxes - 3; while (t < T.hosp + 1) { b.push(t); t += t < T.spotDeep ? 0.8 : t < T.spotRem ? 1.12 : 0.42 + 0.5 * r(); } return b; })();
+function heartAt(tt) {
+  let v = 0; for (const b of MB) { const d = tt - b; if (d > -0.15 && d < 0.4) v += 1.3 * Math.exp(-((d / 0.05) ** 2)) + 0.4 * Math.exp(-(((d - 0.18) / 0.07) ** 2)); }
+  const br = tt < T.spotDeep ? 0.4 * Math.sin(TAU * tt / 3.6) : tt < T.spotRem ? 0.55 * Math.sin(TAU * tt / 5.2) : 0.5 * Math.sin(TAU * tt / 2.1 + 1.7 * Math.sin(1.7 * tt)) * (0.6 + 0.4 * Math.sin(1.9 * tt));
+  return v + br;
+}
+function motionAt(tt) { const a = Math.sin(Math.PI * clamp((tt - T.play1) / (T.play1End + 0.2 - T.play1))); return a > 0 ? a * (0.7 * Math.sin(tt * 37) + 0.5 * Math.sin(tt * 61 + 1) + 0.3 * Math.sin(tt * 97)) : 0.03 * Math.sin(tt * 31); }
+// the live strip: 动作 until the question about deep/light sleep, then 心跳 · 呼吸
+function liveStrip(t, a = 1) {
+  if (a <= 0.01) return; const S_ = STRIP, sw = prog(t, T.boxes, T.boxes + 0.4);
+  glass(() => { ctx.beginPath(); ctx.roundRect(S_.x, S_.y, S_.w, S_.h, 30); }, { tint: 0.5, rim: 2.4, a });
+  ctx.save(); ctx.globalAlpha *= a; ctx.font = `700 44px ${UI}`; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(20,20,20,0.8)";
+  const cy = S_.y + S_.h / 2, x0 = S_.x + (sw > 0.5 ? 300 : 180), x1 = S_.x + S_.w - 36;
+  for (const [key, al] of [["m", 1 - sw], ["h", sw]]) {
+    if (al <= 0.01) continue; ctx.save(); ctx.globalAlpha *= al;
+    ctx.fillText(key === "m" ? COPY.rowMotion : COPY.rowHeart, S_.x + 32, cy);
+    ctx.beginPath(); for (let i = 0; i <= 200; i++) { const u = i / 200, tt = t - (1 - u) * 3.2, v = key === "m" ? motionAt(tt) : heartAt(tt); const px = lerp(x0, x1, u), py = cy - v * 48; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 3.4; ctx.lineJoin = "round"; ctx.stroke(); ctx.restore();
+  }
+  ctx.restore();
+}
+// what the watch decides, said in one word next to it
+function verdictAt(t) {
+  if (t < T.play1 + 0.55) return null; if (t < T.play2 + 0.45) return "醒着"; if (t < T.deep) return "睡着";
+  if (t < T.spotRem) return "深睡"; if (t < T.rem) return "?"; return "快速眼动";
+}
+function verdictPill(word, x, y, t, tChange) {
+  if (!word) return; const sz = 64, font = `${sz}px ${DISPLAY}`, w = mw(font, word) + 64, k = spring(t - tChange, 16, 0.55);
+  ctx.save(); ctx.translate(x, y); ctx.scale(lerp(0.6, 1, clamp(k, 0, 1.2)), lerp(0.6, 1, clamp(k, 0, 1.2)));
+  ctx.beginPath(); ctx.roundRect(-w / 2, -50, w, 100, 50); ctx.fillStyle = "rgba(16,19,23,0.92)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-14, 49); ctx.lineTo(0, 72); ctx.lineTo(14, 49); ctx.fillStyle = "rgba(16,19,23,0.92)"; ctx.fill();
+  ctx.font = font; ctx.fillStyle = "#F4F5F7"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(word, 0, 4); ctx.restore();
+}
+const VCHG = () => [T.play1 + 0.55, T.play2 + 0.45, T.deep, T.spotRem, T.rem];
+function lastChange(t) { let c = 0; for (const x of VCHG()) if (t >= x) c = x; return c; }
+function sceneMech(t) {
+  blanket(t);
+  const env = Math.sin(Math.PI * clamp((t - T.play1) / (T.play1End + 0.2 - T.play1))), ph = TAU * 1.7 * (t - T.play1);
+  const pose = { x: 470 + 4 * Math.sin(0.5 * t) + 46 * env * Math.sin(ph), y: 1320 + 1.2 * Math.sin(TAU * t / 3.3) - 26 * env * Math.abs(Math.sin(ph)), s: 1.3, rot: 0.08 + 0.13 * env * Math.sin(ph + 0.8) };
+  shadow(pose.x + 40, pose.y + 95, 560, 70, 0.18);
+  drawArm(pose, 1, { screen: 0, chart: null });
+  liveStrip(t);
+  verdictPill(verdictAt(t), pose.x, pose.y - 250, t, lastChange(t));
+}
+// 19.5: lying still with the phone — the motion line stays flat, so the watch says 「睡着」
+function scenePhone(t) {
+  blanket(t);
+  const k = E.p3out(prog(t, T.phone, T.phone + 0.6)), [px, py, pw, ph] = PH_.phone, sc = 0.95;
+  ctx.save(); ctx.translate(470, 1030 + 30 * (1 - k)); ctx.scale(sc, sc); ctx.translate(-(px + pw / 2), -(py + ph / 2)); drawPhoneHand(t); ctx.restore();
+  liveStrip(t);
+  if (t >= T.phoneAns) { const wx = 470 + (905 - (px + pw / 2)) * sc, wy = 1030 + (660 - (py + ph / 2)) * sc; verdictPill("睡着", wx + 60, wy - 150, t, T.phoneAns); }
+}
+// 35.5: how good is the guess — two cards, one word each
+function sceneVerdicts(t) {
+  const k = E.p3out(prog(t, T.hosp, T.hosp + 0.5)), cards = [{ x: 70, who: COPY.hospital }, { x: 590, who: COPY.watch }], y = 700, w = 420, h = 560;
+  const words = t < T.agree ? ["?", "?"] : t < T.miss ? ["睡着", "睡着"] : ["深睡", "浅睡"], tc = t < T.agree ? T.hosp : t < T.miss ? T.agree : T.miss, miss = t >= T.miss;
+  cards.forEach((c, i) => {
+    ctx.save(); ctx.globalAlpha *= k; ctx.translate(0, 40 * (1 - k));
+    glass(() => { ctx.beginPath(); ctx.roundRect(c.x, y, w, h, 40); }, { tint: 0.55, rim: 2.4 });
+    ctx.font = `700 52px ${UI}`; ctx.fillStyle = "rgba(20,20,20,0.85)"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(c.who, c.x + w / 2, y + 86);
+    // who is judging: the head with its electrodes / the watch
+    ctx.save(); ctx.beginPath(); ctx.roundRect(c.x + 20, y + 110, w - 40, 190, 24); ctx.clip();
+    if (i === 0) { drawHead(c.x + w / 2 + 10, y + 215, 0.2); electrodes(c.x + w / 2 + 10, y + 215, 0.2, 1); }
+    else { ctx.translate(c.x + w / 2, y + 205); ctx.rotate(Math.PI / 2); ctx.scale(0.62, 0.62); strapStub(); drawWatch({ screen: 0, chart: null }); }
+    ctx.restore();
+    // the word
+    const sc = slamScale(t - tc - i * 0.12), col = miss && i === 1 ? C.acc : C.ink;
+    ctx.save(); ctx.translate(c.x + w / 2, y + 430); ctx.scale(sc, sc); ctx.font = `128px ${DISPLAY}`; ctx.fillStyle = col; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(words[i], 0, 0); ctx.restore();
+    ctx.restore();
+  });
+  // between them: = or ≠
+  if (t >= T.agree) { const sym = miss ? "≠" : "=", a = E.p3out(prog(t, miss ? T.miss + 0.2 : T.agree + 0.2, (miss ? T.miss : T.agree) + 0.5));
+    ctx.save(); ctx.globalAlpha *= a * k; ctx.font = `150px ${DISPLAY}`; ctx.fillStyle = miss ? C.acc : C.ink; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(sym, 540, y + 425); ctx.restore(); }
+  label(COPY.demo, 1000, y + h + 70, t, T.hosp + 0.4, T.back, { size: 44, weight: 400, align: "right", plate: false });
+}
+
 // ================================================================ transitions + the frame
 function iris(t, tIn, drawA, drawB, cx = 540, cy = 1040) {
   const k = E.p3io(prog(t, tIn, tIn + 0.5));
@@ -643,13 +720,15 @@ function frame(t) {
   ctx.save(); drift2D(t);
   if (t < T.toHead + 0.5) slideTo(t, T.toHead, () => sceneMorning(t, T.lift, T.liftEnd, -0.5), () => sceneHospital(t));
   else if (t < T.diveEnd) sceneDive(t);
-  else if (t < T.night + 0.5) { sceneNight(t); sceneWatch(t); }
-  else if (t < T.still) sceneNight(t);
-  else if (t < T.still + 0.5) iris(t, T.still, () => sceneNight(t), () => sceneStill(t), 430, 1330);
-  else if (t < T.hosp) sceneStill(t);
-  else if (t < T.hosp + 0.5) iris(t, T.hosp, () => sceneStill(t), () => sceneCompare(t));
-  else if (t < T.back) sceneCompare(t);
-  else if (t < T.back + 0.5) iris(t, T.back, () => sceneCompare(t), () => sceneMorning(t, T.lift2, T.lift2End, T.lift2End - 0.4), 440, 1185);
+  else if (t < T.night + 0.5) iris(t, T.night, () => sceneWatch(t), () => sceneMech(t), 470, 1320);
+  else if (t < T.phone) sceneMech(t);
+  else if (t < T.phone + 0.5) iris(t, T.phone, () => sceneMech(t), () => scenePhone(t), 470, 1030);
+  else if (t < T.boxes) scenePhone(t);
+  else if (t < T.boxes + 0.5) iris(t, T.boxes, () => scenePhone(t), () => sceneMech(t), 470, 1320);
+  else if (t < T.hosp) sceneMech(t);
+  else if (t < T.hosp + 0.5) iris(t, T.hosp, () => sceneMech(t), () => sceneVerdicts(t));
+  else if (t < T.back) sceneVerdicts(t);
+  else if (t < T.back + 0.5) iris(t, T.back, () => sceneVerdicts(t), () => sceneMorning(t, T.lift2, T.lift2End, T.lift2End - 0.4), 440, 1185);
   else { sceneMorning(t, T.lift2, T.lift2End, T.lift2End - 0.4); week(t); }
   ctx.restore();
   drawSubs(t);
