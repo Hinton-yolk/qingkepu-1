@@ -267,7 +267,7 @@ function sceneMorning(t, t0, t1, chartT0) {
     leader(pose.x, c.y + c.h + 6, pose.x, pose.y - 160 * pose.s * 0.75, ca, 0.6 * ca);
   }
 }
-function cardFade(t) { return t >= T.tip ? 1 - E.p3io(prog(t, T.week, T.week + 0.6)) : 1; }
+function cardFade(t) { return t >= T.week ? 1 - E.p3io(prog(t, T.week, T.week + 0.6)) : 1; }
 // 44.75: the reason behind each band
 function icons(x, y, h, t) {
   const bh = h / 4;
@@ -480,9 +480,9 @@ function sceneNight(t) {
   // 15.5 moving → awake: a small arrow from the jagged motion to the 清醒 band
   if (t >= T.play1 && t < T.a6 + 0.4) { const k = E.p3out(prog(t, T.play1End - 0.3, T.play1End + 0.2)), fo = 1 - prog(t, T.a6, T.a6 + 0.4); arrowS(ux(0.04), ROWM.y + ROWM.h - 10, ux(0.04), HYP.y + 10, k, fo); }
   // 17.75 still → asleep: the three lower bands light up together
-  const fa = win(t, T.fall, T.q3 + 0.3, 0.3, 0.4);
+  const fa = win(t, T.fall, T.phone + 0.3, 0.3, 0.4);
   if (fa > 0.01) { ctx.save(); ctx.globalAlpha *= 0.5 * fa; ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.beginPath(); ctx.roundRect(PX0 - 6, HYP.y + HYP.h / 4, PX1 - PX0 + 12, HYP.h * 0.75, 12); ctx.fill(); ctx.restore();
-    label(COPY.asleep, ux(0.5), HYP.y + HYP.h * 0.62, t, T.fall, T.q3 + 0.3, { size: 48, align: "center", col: C.ink }); }
+    label(COPY.asleep, ux(0.5), HYP.y + HYP.h * 0.62, t, T.fall, T.phone + 0.3, { size: 48, align: "center", col: C.ink }); }
   // 20.0 the two still stretches, boxed
   const bx = win(t, T.boxes, T.a7 + 0.2, 0.4, 0.3);
   for (const seg of [SEG.deep, SEG.rem]) { const x = ux(seg[0]) - 4, w = ux(seg[1]) - ux(seg[0]) + 8; obox(x, ROWM.y + 8, w, ROWH.y + ROWH.h - ROWM.y - 8, E.p3out(prog(t, T.boxes, T.boxes + 0.4)), bx); }
@@ -494,8 +494,17 @@ function sceneNight(t) {
     obox(x, ROWM.y - 6, w, HYP.y + HYP.h - ROWM.y + 12, 1, d);
   }
   for (const [seg, d, cx] of [[SEG.deep, dD, 840], [SEG.rem, dR, 500]]) if (d > 0.01) magnifier(seg, d, cx, 880, t);
+  // 20.0 lying still with the phone: the motion line is flat there, so it goes in as 「睡着」
+  const pa = win(t, T.phone, T.boxes, 0.3, 0.3);
+  if (pa > 0.01) {
+    const seg = SEG.phone, x = ux(seg[0]) - 6, w = ux(seg[1]) - ux(seg[0]) + 12;
+    ctx.save(); ctx.globalAlpha *= 0.6 * pa; ctx.beginPath(); ctx.rect(NC.x + 4, ROWM.y - 10, NC.w - 8, HYP.y + HYP.h - ROWM.y + 20); ctx.rect(x + w, ROWM.y - 10, -w, HYP.y + HYP.h - ROWM.y + 20); ctx.fillStyle = "rgba(236,238,241,1)"; ctx.fill("evenodd"); ctx.restore();
+    obox(x, ROWM.y - 6, w, HYP.y + HYP.h - ROWM.y + 12, E.p3out(prog(t, T.phone, T.phone + 0.4)), pa);
+    label(COPY.asleep, x + w + 14, HYP.y + HYP.h * 0.62, t, T.phoneAns, T.boxes, { size: 52, col: C.acc });
+  }
   label(COPY.restLight, PX1, HYP.y + HYP.h * 0.5 + 8, t, T.light + 0.2, T.q4, { size: 44, align: "right" });
   ctx.restore();
+  if (pa > 0.01) phoneInset(t, pa);
 }
 
 function magnifier(seg, a, cx, cy, t) {
@@ -550,20 +559,11 @@ function sceneCompare(t) {
   // the stretch(es) being compared stay lit; the rest of both charts dims
   const dimSegs = (segs, d) => { if (d <= 0.01) return; ctx.save(); ctx.globalAlpha *= 0.6 * d; ctx.beginPath(); ctx.rect(NC.x + 4, HC.y - 30, NC.w - 8, WCH.y + WCH.h - HC.y + 40);
     for (const g of segs) { const x = ux(g[0]) - 6, w = ux(g[1]) - ux(g[0]) + 12; ctx.rect(x + w, HC.y - 10, -w, WCH.y + WCH.h - HC.y + 20); } ctx.fillStyle = "rgba(236,238,241,1)"; ctx.fill("evenodd"); ctx.restore(); };
-  dimSegs([SEG.miss1, SEG.miss2], win(t, T.miss + 0.3, T.phone, 0.4, 0.3)); dimSegs([SEG.phone], win(t, T.phoneAns, T.back, 0.3, 0.3));
+  dimSegs([SEG.miss1, SEG.miss2], win(t, T.miss + 0.3, T.back, 0.4, 0.3));
   // 38.0 deep / REM in the hospital's chart, light in the watch's
-  const ms = win(t, T.miss, T.phone, 0.4, 0.3);
+  const ms = win(t, T.miss, T.back, 0.4, 0.3);
   for (const seg of [SEG.miss1, SEG.miss2]) { const x = ux(seg[0]) - 5, w = ux(seg[1]) - ux(seg[0]) + 10; obox(x, HC.y - 4, w, WCH.y + WCH.h - HC.y + 8, E.p3out(prog(t, T.miss, T.miss + 0.45)), ms); }
-  // 40.25 lying still with the phone: awake in the hospital's chart, asleep in the watch's
-  const ph = win(t, T.phone, T.back, 0.3, 0.3);
-  if (ph > 0.01) {
-    const seg = SEG.phone, x = ux(seg[0]) - 5, w = ux(seg[1]) - ux(seg[0]) + 10;
-    obox(x, HC.y - 4, w, WCH.y + WCH.h - HC.y + 8, E.p3out(prog(t, T.phoneAns, T.phoneAns + 0.4)), ph);
-    label(COPY.awake, x + w + 12, HC.y + HC.h / 8 + 18, t, T.phoneAns, T.back, { size: 44, col: C.ink });
-    label(COPY.asleep, x + w + 12, WCH.y + WCH.h * 0.625 + 18, t, T.phoneAns + 0.2, T.back, { size: 48, col: C.acc });
-  }
   ctx.restore();
-  if (ph > 0.01) phoneInset(t, ph);
 }
 // 草稿：举手机的手是占位画法，等用户的参考图（图片prompt.md ③）
 function phoneInset(t, a) {

@@ -129,7 +129,7 @@ function sfx() {
   HITS.flip.forEach((t) => { tom(t, 52, 0.6); click(t + 0.12, 0.7, 1900); });
   HITS.led.forEach((t) => [93, 96, 100].forEach((m, i) => glock(t + i * 0.07, m, 0.45, 0.2)));
   HITS.question.forEach((t) => qmark(t)); HITS.phone.forEach((t) => pop(t)); HITS.guess.forEach((t) => slamHit(t));
-  each(T.rowS, T.q3, 2 * E8, (t, i) => click(t, 0.25, 2600));                       // the epoch slot ticking forward
+  each(T.rowS, T.phone, 2 * E8, (t, i) => click(t, 0.25, 2600));                       // the epoch slot ticking forward
 }
 function finish(name) { reverb(0.8, 0.4, 0.24); HITS.stop.forEach((t) => silence(t, t + E8)); writeWav(name); }
 

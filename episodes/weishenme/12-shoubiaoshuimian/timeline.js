@@ -22,20 +22,20 @@
     q2: 13.25, night: 12.75, rowM: 12.75, rowH: 13.25, rowS: 13.75,
     a5: 15.5, play1: 15.0, play1End: 16.25,
     a6: 17.75, play2: 17.25, play2End: 18.75, fall: 18.5,
-    q3: 20.0, boxes: 19.25,
-    a7: 22.25, spotDeep: 21.75,
-    a8: 24.5, deep: 24.0, light: 24.4,
-    q4: 26.75, spotRem: 26.25,
-    a9: 29.0, rem: 28.5,
-    a10: 31.25, still: 30.5,
-    q5: 33.75, hosp: 33.25,
-    a11: 35.75, agree: 35.25,
-    a12: 38.0, miss: 37.5,
-    q6: 40.25, phone: 39.75, phoneAns: 40.25,
-    q7: 42.75, back: 42.25, lift2: 42.25, lift2End: 43.0,
-    a13: 44.75, icons: 44.25,
-    tip: 47.75, week: 47.25,
-    end: 50.75, endMorph: 51.35, title1: 51.25, ep: 52.25, sting: 53.25,
+    q6: 20.0, phone: 19.5, phoneAns: 20.5,              // v2.2 (user 12-02): the phone beat moved up, right after 「记成睡着」
+    q3: 22.25, boxes: 21.75,
+    a7: 24.5, spotDeep: 24.0,
+    a8: 26.75, deep: 26.25, light: 26.65,
+    q4: 29.0, spotRem: 28.5,
+    a9: 31.25, rem: 30.75,
+    a10: 33.5, still: 32.75,
+    q5: 36.0, hosp: 35.5,
+    a11: 38.0, agree: 37.5,
+    a12: 40.25, miss: 39.75,
+    back: 42.5, lift2: 42.5, lift2End: 43.0,             // v2.2: 「所以，它到底怎么知道的？」 deleted
+    a13: 43.0, icons: 43.5,
+    tip: 46.25, week: 45.75,
+    end: 49.25, endMorph: 49.85, title1: 49.75, ep: 50.75, sting: 51.75,
   };
   const T = {}; for (const k in S) T[k] = +q(S[k]).toFixed(4);
   const DUR = +(T.sting + 1.25).toFixed(4);
@@ -53,7 +53,7 @@
     a6: ["一直不动，", "记成[睡着]"],
     q3: ["都不动，深睡浅睡", "怎么[分]？"],
     a7: ["心跳慢下来，", "呼吸也变[匀]了"],
-    a8: ["这一段，", "就是[深睡]"],
+    a8: ["这一段，", "手表会猜是[深睡]"],
     q4: ["那身体不动，", "心跳呼吸却[乱]了呢？"],
     a9: ["这时候，", "你多半在[做梦]"],
     a10: ["这一段，手脚", "几乎[动不了]"],
@@ -61,7 +61,6 @@
     a11: ["睡没睡着，", "大多[猜得对]"],
     a12: ["分到深睡、做梦，", "常常[对不上]"],
     q6: ["躺着不动刷手机，", "它会记成[什么]？"],
-    q7: ["所以，它到底怎么", "[知道]的？"],
     a13: ["它没看你的[脑子]，", "是从身体[猜]出来的"],
     tip: ["一晚的结果，", "别太[当真]"],
     // small labels
@@ -71,12 +70,12 @@
     stages: ["清醒", "快速眼动", "浅睡", "深睡"],
     end: ["你每天都在用，", "但你不知道", "它[怎么工作]"], epNum: "EP.12", epName: "手表睡眠",
   };
-  const ORDER = ["h1", "a1", "a2", "q1", "a3", "a4", "q2", "a5", "a6", "q3", "a7", "a8", "q4", "a9", "a10", "q5", "a11", "a12", "q6", "q7", "a13", "tip"];
+  const ORDER = ["h1", "a1", "a2", "q1", "a3", "a4", "q2", "a5", "a6", "q6", "q3", "a7", "a8", "q4", "a9", "a10", "q5", "a11", "a12", "a13", "tip"];
   const STYLE = { a8: "slam", a9: "slam", a13: "slam" };
   const SUBS = ORDER.map((k, i) => ({ key: k, t0: T[k], t1: i + 1 < ORDER.length ? T[ORDER[i + 1]] : T.end, lines: COPY[k], style: STYLE[k] || "blur" }));
 
   // sound cues (music/score.mjs)
-  const QUESTIONS = ["h1", "q1", "q2", "q3", "q4", "q5", "q6", "q7"].map((k) => T[k]);
+  const QUESTIONS = ["h1", "q1", "q2", "q6", "q3", "q4", "q5"].map((k) => T[k]);
   const HITS = {
     lift: [T.liftEnd], whoosh: [T.toHead, T.night, T.back], dive: [T.dive], flip: [T.flip], led: [T.led],
     question: QUESTIONS.slice(1), deep: [T.a8], rem: [T.a9], phone: [T.phoneAns], guess: [T.a13], sting: [T.sting],
