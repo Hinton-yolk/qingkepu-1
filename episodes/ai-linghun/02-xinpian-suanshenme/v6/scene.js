@@ -390,7 +390,7 @@ const dieGlowTex = canvasTex(1120, 960, (g, w, h) => {
 });
 const dieMatTop = new THREE.MeshPhysicalMaterial({ map: dieTex, metalness: .6, roughness: .18, clearcoat: 1, clearcoatRoughness: .05, iridescence: .85, iridescenceIOR: 1.8, iridescenceThicknessRange: [180, 620],
   emissive: new THREE.Color('#ffffff'), emissiveMap: dieGlowTex, emissiveIntensity: .5 });
-const dieLight = new THREE.PointLight('#c8b8ff', 0, 70, 1.6); dieLight.position.set(C0.x + 4, 16, C0.z + 10); scene.add(dieLight);
+const dieLight = new THREE.PointLight('#c8b8ff', 0, 110, 1.4); dieLight.position.set(C0.x + 2, 34, C0.z - 4); scene.add(dieLight);
 const RIPPLE = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 96), new THREE.MeshBasicMaterial({ color: '#ffd98a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
 RIPPLE.rotation.x = -Math.PI / 2; RIPPLE.visible = false;
 const dieMatSide = new THREE.MeshStandardMaterial({ color: '#2a2f52', metalness: .6, roughness: .3 });
