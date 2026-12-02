@@ -411,17 +411,17 @@ const SUBS = [
 ];
 SUBS.forEach(([a, b, h], i) => cue('s' + i, h, 'sub', 1270));
 cue('q', 'AI 思考时，<br><span class="g">芯片</span>在忙什么？', 'big', 250);
-cue('end', 'AI 思考时，<br>芯片最花时间的<br>不是算——<span class="g">是搬</span>。', 'big', 220, 'font-size:94px');
+cue('end', 'AI 思考时，<br>芯片最花时间的<br>不是算——<span class="g">是搬</span>。', 'big', 150, 'font-size:94px');
 const NOTE = (s) => `<span style="background:rgba(12,14,44,.66);padding:4px 16px;border-radius:10px">${s}</span>`;
 cue('n_tease', NOTE('理论下限 · 80 亿参数模型 · BF16 · 一块 H100 SXM · 只服务一个人'), 'note', 1520, 'font-size:28px');
 cue('n_tokdef', NOTE('token：AI 每次吐出的一小段（这里画成一个字，示意）'), 'note', 1572, 'font-size:28px');
 cue('n_tok', NOTE('实际变成 4096 个数，这里画 8 个'), 'note', 1520, 'font-size:30px');
 cue('n_ops', NOTE('高度 = 数的大小，颜色分正负')+'<br>'+NOTE('另有和前文比对、softmax 等运算，上下文越长越多'), 'note', 1500, 'font-size:28px;line-height:1.7');
 cue('n_scr', NOTE('共 128256 个候选 · 分数为示意'), 'note', 1520, 'font-size:30px');
-cue('n_hbm', NOTE('15 GB ≈ 75 亿个数 × 每个 2 字节（嵌入表只查不算，不计）'), 'note', 1520, 'font-size:28px');
+cue('n_hbm', NOTE('15 GB ≈ 75 亿个数 × 2 字节（嵌入表不计）· 厚度、间距为示意'), 'note', 1520, 'font-size:28px');
 cue('n_slow', NOTE('示意：实际边搬边算，算的时间攒到最后一起画'), 'note', 1520, 'font-size:29px');
 cue('n_batch', NOTE('业内叫「批处理」· 8 张卡代表 32 人')+'<br>'+NOTE('各人的上下文缓存仍要各读各的，吞吐不一定同比增长'), 'note', 1500, 'font-size:28px;line-height:1.7');
-cue('n_end', NOTE('说的是：逐个 token 生成、同时服务的人不太多时'), 'note', 600, 'font-size:32px');
+cue('n_end', NOTE('说的是：逐个 token 生成、同时服务的人不太多时'), 'note', 515, 'font-size:32px');
 cue('n_lay', '', 'note', 1520, 'font-size:30px');
 const tagTok = document.createElement('div'); tagTok.className = 'tag'; tagTok.innerHTML = 'token'; ov.appendChild(tagTok);
 const tagHBM = document.createElement('div'); tagHBM.className = 'tag'; tagHBM.innerHTML = '内存 HBM<br><span style="font-size:30px;font-weight:400">模型的数存在这里</span>'; ov.appendChild(tagHBM);
@@ -432,7 +432,7 @@ const TL = document.createElement('div'); TL.style.cssText = 'position:absolute;
 TL.innerHTML = `<div id="tlbg" style="position:absolute;left:70px;top:-30px;width:940px;height:520px;border-radius:30px;background:rgba(12,14,44,.62);border:1px solid rgba(255,255,255,.08)"></div>
  <div id="clk" style="position:absolute;left:110px;top:0;font-weight:700;font-size:34px;color:#cfd6ff;opacity:0">
    <span style="background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);padding:4px 16px;border-radius:24px">慢放 1000 倍 · 理论下限</span>
-   <span id="clkv" class="eq" style="margin-left:22px;font-size:60px;color:#fff;vertical-align:-6px">0.00 ms</span></div>
+   <span id="clkv" class="eq" style="margin-left:22px;font-size:60px;color:#fff;vertical-align:-6px">0.00 毫秒</span></div>
  <div class="row" id="rA" style="position:absolute;left:110px;top:100px;width:860px">
    <div id="rAl" class="tll">算</div>
    <div style="position:relative;margin-top:14px;height:30px;width:760px;border-radius:15px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)">
@@ -473,7 +473,7 @@ const M = (x, y, z) => v3(MATO.x + x, MATO.y + y, MATO.z + z);
 const VX0 = rowX(0), FZ = colZ(FC - 1); // 第 0 行、最前一列
 // 矩阵世界：从 6.8 到 24.4 一个连续镜头
 const MATCAM = [
-  [6.8, v3(VX0 + 5, MATO.y + 12, FZ + 30), v3(VX0, MATO.y + 11, FZ + 1), 34],
+  [6.8, v3(VX0 + 5, MATO.y + 11, FZ + 31), v3(VX0, MATO.y + 8.2, FZ + 1), 34],
   [9.8, v3(VX0 + 9, MATO.y + 12, FZ + 26), v3(VX0, MATO.y + 4, FZ - 6), 36],
   [11.6, v3(VX0 + 10, MATO.y + 8.5, FZ + 17), v3(VX0 + 1, MATO.y + 2, FZ - 6), 36],
   [13.6, v3(VX0 + 14, MATO.y + 12, FZ + 22), v3(VX0 + 6, MATO.y + 1.5, FZ - 7), 36],
@@ -526,7 +526,7 @@ function setTime(t) {
 // ---- 开场：手机 + 「算 vs 搬」时间轨
 function shotPhone(t) {
   const last = drawScreen({ n: IDX_QI + 1, glow: .8 + .2 * Math.sin(t * 5), cursor: (Math.floor(t * 2.2) % 2) ? .9 : .2 });
-  const A = { p: v3(3.4, 9.6, 40), l: v3(0, 10.4, 0), f: 36 }, B = { p: v3(1.6, 15.5, 36), l: v3(-.2, 14.2, 0), f: 36 }, C = { p: v3(.6, 11.5, 20), l: v3(-.5, 10.8, 0), f: 34 };
+  const A = { p: v3(3.4, 9.6, 40), l: v3(0, 10.4, 0), f: 36 }, B = { p: v3(1.6, 15.0, 41), l: v3(-.2, 13.4, 0), f: 36 }, C = { p: v3(.6, 11.5, 20), l: v3(-.5, 10.8, 0), f: 34 };
   if (t < 2.4) camPath(ease(ramp(t, 0, 2.4)) * .3, A, B); else if (t < 5.9) camPath(.3 + .7 * ease(ramp(t, 2.0, 5.9)), A, B); else camPath(ease(ramp(t, 5.9, T.vec - .3)), B, C);
   const cw = charWorld(last);
   const crash = Math.pow(ramp(t, T.vec - .5, T.vec), 3);
@@ -545,7 +545,7 @@ function shotPhone(t) {
     TL.querySelectorAll('#rBs div').forEach(d => d.style.opacity = 0);
   }
   showCue('n_tease', ramp(t, 2.6, 3.0) * (1 - ramp(t, 6.4, 6.7))); showCue('n_tokdef', ramp(t, 2.6, 3.0) * (1 - ramp(t, 6.4, 6.7)));
-  if (last) { const p = projW(cw); tagTok.style.opacity = ramp(t, 2.4, 2.8) * (1 - ramp(t, 6.3, 6.6)); placeTag(tagTok, p, 40, -110); }
+  if (last) { const p = projW(cw); tagTok.style.opacity = ramp(t, 2.4, 2.8) * (1 - ramp(t, 6.3, 6.6)); placeTag(tagTok, p, 34, 22); }
 }
 
 // ---- 矩阵世界（6.8–26.6）
@@ -588,7 +588,7 @@ function shotMatrix(t) {
     py = lerp(py, MATO.y + tileH(wr) + .12, Math.max(drop * (k === 0 || mt < 3.3 ? 1 : 0), rdrop * .85));
     if (fall >= 1) py = Math.min(py, yHover) - 0;
     v.position.set(px, py, pz);
-    v.userData.setText(decrypt(fmt(vecVals[k]), t - T.vec - .25, .5 + k * .1, k));
+    v.userData.setText(decrypt(fmt(vecVals[k]), t - T.vec - .2, .3 + k * .06, k));
     v.userData.face.emissiveIntensity = .6 + .5 * drop;
     // 拉远时收进整排向量
     const shrink = ease(ramp(t, T.scale + .2, T.scale + .9)); if (shrink > 0) { v.scale.setScalar((.4 + .6 * fly) * (1 - shrink * .55)); v.position.y = lerp(v.position.y, yHover, shrink); }
@@ -727,16 +727,16 @@ function shotChip(t) {
   showCue('n_hbm', ramp(t, 27.0, 27.4) * (1 - ramp(t, 29.4, 29.6)));
   // 时间轨：慢放时钟
   const slowTL = ramp(t, XF1[0] - .4, XF1[0]) * (1 - ramp(t, 40.2, 40.6));
-  const batchTL = ramp(t, 47.9, 48.2) * (1 - ramp(t, T.outro + .2, T.outro + .6));
+  const batchTL = ramp(t, 48.3, 48.6) * (1 - ramp(t, T.outro + .2, T.outro + .6));
   TL.style.opacity = Math.max(slowTL, batchTL);
   if (slowTL > 0) {
-    $('clk').style.opacity = 1; const ms = ramp(t, XF1[0], XF1[1]) * 4.5; $('clkv').textContent = (t >= FL1 ? (4.5 + .015).toFixed(3) : ms.toFixed(2)) + ' ms';
+    $('clk').style.opacity = 1; const ms = ramp(t, XF1[0], XF1[1]) * 4.5; $('clkv').textContent = ms.toFixed(2) + ' 毫秒';
     $('rA').style.top = '290px'; $('rB').style.top = '100px'; $('rB').style.opacity = 1;
     $('rBl').textContent = '搬：15 GB ÷ 3.35 TB/s'; $('rBf').style.width = ramp(t, XF1[0], XF1[1]) * BW + 'px'; $('rBg').style.width = 0;
     $('rBv').textContent = t > XF1[1] - .05 ? '4.5 毫秒' : ''; $('rBv').style.opacity = 1;
-    $('rAl').innerHTML = '算：75 亿次乘加（150 亿次运算）<br><span style="font-size:32px;font-weight:400">÷ 989 万亿次/秒（BF16 峰值）</span>'; $('rA').style.opacity = ramp(t, FL1 - .2, FL1);
+    $('rAl').textContent = '算：75 亿次乘加（150 亿次运算）'; $('rA').style.opacity = ramp(t, FL1 - .2, FL1);
     $('rAf').style.background = '#ffc449'; $('rAk').style.width = 0; $('rAf').style.width = (t >= FL1 ? 3 : 0) + 'px'; $('rAh').style.left = '-20px'; $('rAh').style.opacity = t >= FL1 ? Math.exp(-(t - FL1) / .5) : 0;
-    $('rAv').textContent = '0.015 毫秒'; $('rAv').style.opacity = ramp(t, FL1, FL1 + .2);
+    $('rAv').textContent = '0.015 毫秒（峰值算力）'; $('rAv').style.opacity = ramp(t, FL1, FL1 + .2);
     TL.querySelectorAll('#rBs div').forEach(d => d.style.opacity = 0);
     showCue('n_slow', ramp(t, XF1[0] + .6, XF1[0] + 1.0) * (1 - ramp(t, 40.2, 40.6)));
   }
@@ -744,14 +744,14 @@ function shotChip(t) {
     $('clk').style.opacity = 0; $('rA').style.top = '100px'; $('rB').style.top = '290px';
     // 上：拼在一起，搬 1 趟；下：不拼，32 个人各搬一趟
     $('rAl').textContent = '拼在一起：模型的数搬 1 趟'; $('rA').style.opacity = 1;
-    const u1 = ramp(t, 48.1, 48.5);
+    const u1 = ramp(t, 48.5, 48.8);
     $('rAf').style.width = (u1 * BW / 32) + 'px'; $('rAf').style.background = 'linear-gradient(90deg,#ff9a5c,#ff6f55)'; $('rAh').style.opacity = 0;
-    $('rAk').style.left = (BW / 32) + 'px'; $('rAk').style.width = (ramp(t, 48.5, 48.8) * 10) + 'px';
-    $('rAv').textContent = '够 32 人用 · 斜纹 = 各人的上下文'; $('rAv').style.opacity = ramp(t, 48.6, 48.9);
-    $('rBl').textContent = '不拼：模型的数搬 32 趟'; $('rB').style.opacity = ramp(t, 48.7, 49.0);
-    const u2 = ramp(t, 48.9, 50.3); $('rBf').style.width = u2 * BW + 'px'; $('rBg').style.width = 0;
+    $('rAk').style.left = (BW / 32) + 'px'; $('rAk').style.width = (ramp(t, 48.8, 49.0) * 14) + 'px';
+    $('rAv').textContent = '1 趟，够 32 人用（斜纹：各人的上下文）'; $('rAv').style.opacity = ramp(t, 48.8, 49.1);
+    $('rBl').textContent = '不拼：模型的数搬 32 趟'; $('rB').style.opacity = ramp(t, 48.9, 49.2);
+    const u2 = ramp(t, 49.0, 50.4); $('rBf').style.width = u2 * BW + 'px'; $('rBg').style.width = 0;
     TL.querySelectorAll('#rBs div').forEach((d, i) => d.style.opacity = u2 * 32 > i + 1 ? 1 : 0);
-    $('rBv').textContent = u2 >= 1 ? '32 趟' : ''; $('rBv').style.opacity = 1;
+    $('rBv').textContent = ''; $('rBv').style.opacity = 1;
   }
   // 批处理：提问卡 + 分给 32 人
   const bt = t - T.batch;
@@ -784,9 +784,9 @@ function shotEnd(t) {
   const lt = t - T.end;
   const n = Math.min(ANSWER.length, IDX_QI + 2 + Math.floor(Math.max(0, lt - .5) * 9));
   drawScreen({ n, glow: 0, cursor: n < ANSWER.length ? 1 : 0 });
-  const A = { p: v3(1, 9, 15), l: v3(-.4, 9.6, 0), f: 36 }, B = { p: v3(-3.6, 10, 40), l: v3(0, 10.4, 0), f: 36 };
+  const A = { p: v3(1, 9.6, 19), l: v3(-.4, 10.2, 0), f: 36 }, B = { p: v3(-3.6, 10.6, 42), l: v3(0, 12.6, 0), f: 36 };
   camPath(ease(ramp(lt, 0, 2.4)), A, B);
-  const cr = Math.max(0, lt - 2.0); camera.position.add(v3(cr * .5, cr * .14, cr * 1.0)); camera.lookAt(v3(0, 10.4 + cr * .1, 0));
+  const cr = Math.max(0, lt - 2.0); camera.position.add(v3(cr * .5, cr * .14, cr * 1.0)); camera.lookAt(v3(0, 12.6 + cr * .1, 0));
   focusOn(phone.position.clone().add(v3(0, 0, 1)), .001, .012);
   showCue('end', ramp(lt, .9, 1.4), (1 - easeOut(ramp(lt, .9, 1.5))) * 30);
   showCue('n_end', ramp(lt, 1.6, 2.0));
