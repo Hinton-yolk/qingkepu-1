@@ -527,7 +527,7 @@ function setTime(t) {
 function shotPhone(t) {
   const last = drawScreen({ n: IDX_QI + 1, glow: .8 + .2 * Math.sin(t * 5), cursor: (Math.floor(t * 2.2) % 2) ? .9 : .2 });
   const A = { p: v3(3.4, 9.6, 40), l: v3(0, 10.4, 0), f: 36 }, B = { p: v3(1.6, 15.5, 36), l: v3(-.2, 14.2, 0), f: 36 }, C = { p: v3(.6, 11.5, 20), l: v3(-.5, 10.8, 0), f: 34 };
-  if (t < 2.4) camPath(ease(ramp(t, 0, 2.4)) * .3, A, B); else if (t < 5.9) camPath(.3 + .7 * ease(ramp(t, 2.0, 5.0)), A, B); else camPath(ease(ramp(t, 5.9, T.vec - .3)), B, C);
+  if (t < 2.4) camPath(ease(ramp(t, 0, 2.4)) * .3, A, B); else if (t < 5.9) camPath(.3 + .7 * ease(ramp(t, 2.0, 5.9)), A, B); else camPath(ease(ramp(t, 5.9, T.vec - .3)), B, C);
   const cw = charWorld(last);
   const crash = Math.pow(ramp(t, T.vec - .5, T.vec), 3);
   if (crash > 0) camAt(camera.position.clone().lerp(cw.clone().add(v3(0, 0, 2.2)), crash), v3(-.6, 9.6, 0).lerp(cw, crash), 34 - 8 * crash);
