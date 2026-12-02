@@ -285,10 +285,10 @@ function icons(x, y, h, t) {
 }
 // 47.75: a week of nights
 function week(t) {
-  const k = E.p3out(prog(t, T.week, T.week + 0.6)); if (k <= 0) return;
+  const k = E.p3out(prog(t, T.week + 0.45, T.week + 1.0)); if (k <= 0) return;
   const r = mulberry32(5), n = 7, cw = 118, gap = 12, x0 = (W - (n * cw + (n - 1) * gap)) / 2, y = 700;
   for (let d = 0; d < n; d++) {
-    const kd = E.p3out(prog(t, T.week + d * 0.08, T.week + d * 0.08 + 0.4)); if (kd <= 0) continue;
+    const kd = E.p3out(prog(t, T.week + 0.45 + d * 0.08, T.week + 0.85 + d * 0.08)); if (kd <= 0) continue;
     const x = x0 + d * (cw + gap), shift = (r() - 0.5) * 0.12;
     ctx.save(); ctx.globalAlpha *= kd; ctx.translate(0, 30 * (1 - kd));
     glass(() => { ctx.beginPath(); ctx.roundRect(x, y, cw, 200, 20); }, { tint: 0.5, rim: 2 });
@@ -539,7 +539,7 @@ function sceneStill(t) {
 }
 
 // ================================================================ scene D2: the hospital's chart above the watch's
-const HC = { y: 690, h: 300 }, WCH = { y: 1075, h: 300 };
+const HC = { y: 700, h: 300 }, WCH = { y: 1085, h: 300 };
 function sceneCompare(t) {
   const dr = 4 * Math.sin(0.6 * t);
   ctx.save(); ctx.translate(dr, 3 * Math.sin(0.8 * t));
@@ -567,8 +567,9 @@ function sceneCompare(t) {
 }
 // 草稿：举手机的手是占位画法，等用户的参考图（图片prompt.md ③）
 function phoneInset(t, a) {
-  const k = E.p3out(prog(t, T.phone, T.phone + 0.4)), x = 830, y = 1230 + 30 * (1 - k);
-  ctx.save(); ctx.globalAlpha *= a;
+  const k = E.p3out(prog(t, T.phone + 0.2, T.phone + 0.6)), x = 830, y = 1230 + 30 * (1 - k);
+  if (k <= 0.01) return;
+  ctx.save(); ctx.globalAlpha *= a * k;
   ctx.translate(x, y); ctx.scale(0.78, 0.78); ctx.translate(-x, -y);
   glass(() => { ctx.beginPath(); ctx.roundRect(x - 210, y - 200, 420, 420, 40); }, { tint: 0.62, rim: 2.4 });
   ctx.beginPath(); ctx.roundRect(x - 210, y - 200, 420, 420, 40); ctx.clip();
