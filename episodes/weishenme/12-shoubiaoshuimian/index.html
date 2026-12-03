@@ -632,6 +632,7 @@ function heartPanel(t, a = 1) {
   glass(() => { ctx.beginPath(); ctx.roundRect(HP.x, HP.y, HP.w, HP.h, 34); }, { tint: 0.52, rim: 2.4, a });
   ctx.save(); ctx.globalAlpha *= a;
   ctx.font = `700 44px ${UI}`; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(20,20,20,0.8)"; ctx.fillText(COPY.rowHeart, HP.x + 34, HP.y + 56);
+  ctx.font = `400 44px ${UI}`; ctx.textAlign = "right"; ctx.fillStyle = "rgba(20,20,20,0.6)"; ctx.fillText(COPY.demo, HP.x + HP.w - 30, HP.y + 56); ctx.textAlign = "left";
   const beats = heartBeats(t), yAt = (x) => HBASE - 95 * pulseAt(x, beats) - breathAt(x, t);
   // the breath, drawn on its own under the pulse (from the second lesson on)
   const bA = E.p3out(prog(t, T.teach2, T.teach2 + 0.5));
@@ -644,7 +645,7 @@ function heartPanel(t, a = 1) {
   for (const b of beats) { const d = cx - b; if (d > -4 && d < 26) { const k = 1 - clamp(d / 26); ctx.save(); ctx.globalAlpha *= k; ctx.strokeStyle = C.acc; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b, yAt(b) - 4, 16 + 10 * (1 - k), 0, TAU); ctx.stroke(); ctx.restore(); } }
   ctx.fillStyle = C.acc; ctx.beginPath(); ctx.arc(cx, cyy, 9, 0, TAU); ctx.fill();
   // the gaps between beats (from the light-sleep verdict on): equal brackets = even, long = slow, mixed = uneven
-  const gA = E.p3out(prog(t, T.lightV - 0.3, T.lightV + 0.3));
+  const gA = E.p3out(prog(t, T.lightV + 0.4, T.lightV + 0.9));
   if (gA > 0.01) { ctx.save(); ctx.globalAlpha *= 0.55 * gA; ctx.strokeStyle = C.ink; ctx.lineWidth = 3; const y = HP.y + HP.h - 46;
     for (let i = 0; i + 1 < beats.length; i++) { const x0 = beats[i] + 5, x1 = beats[i + 1] - 5; if (x1 - x0 < 8) continue; ctx.beginPath(); ctx.moveTo(x0, y - 9); ctx.lineTo(x0, y + 9); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.moveTo(x1, y - 9); ctx.lineTo(x1, y + 9); ctx.stroke(); }
     ctx.restore(); }
@@ -652,7 +653,7 @@ function heartPanel(t, a = 1) {
   const l1 = win(t, T.teach, T.teach2, 0.3, 0.25), l2 = win(t, T.teach2, T.lightV + 0.4, 0.3, 0.3);
   if (l1 > 0.01) { const b = beats[3], py = yAt(b); ctx.save(); ctx.globalAlpha *= l1; ctx.strokeStyle = C.acc; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(b, py - 2, 24, 0, TAU); ctx.stroke(); ctx.restore();
     leader(b + 150, HP.y + 70, b + 18, py - 18, E.p3out(prog(t, T.teach, T.teach + 0.3)), l1); label(COPY.spike, b + 160, HP.y + 74, t, T.teach, T.teach2, { size: 44, col: C.ink }); }
-  if (l2 > 0.01) { const x = HX0 + 230 + 0.25 * 230, py = HBASE + 34 - breathAt(x, t); leader(x + 120, HP.y + 70, x, py - 10, E.p3out(prog(t, T.teach2, T.teach2 + 0.3)), l2); label(COPY.swell, x + 130, HP.y + 74, t, T.teach2, T.lightV + 0.4, { size: 44, col: C.ink }); }
+  if (l2 > 0.01) { const x = HX0 + 230 + 0.25 * 230, py = HBASE + 34 - breathAt(x, t); leader(x + 120, HP.y + HP.h - 62, x + 4, py + 8, E.p3out(prog(t, T.teach2, T.teach2 + 0.3)), l2); label(COPY.swell, x + 130, HP.y + HP.h - 46, t, T.teach2, T.lightV + 0.4, { size: 44, col: C.ink }); }   // from below: the leader never crosses the pulse
   ctx.restore();
 }
 // what the watch decides, said in one word next to it
@@ -688,6 +689,7 @@ function sceneMech(t) {
   const chk = t >= T.agree + 0.2 && t < T.miss ? prog(t, lastChange(t) + 0.2, lastChange(t) + 0.5) : 0, dbt = t >= T.miss + 1.05 ? prog(t, T.miss + 1.15, T.miss + 1.45) : 0;
   verdictPill(verdictAt(t), pose.x, py, t, lastChange(t), { check: chk, doubt: dbt });
   label(COPY.oftenLight, 540, py + 150, t, T.miss + 1.3, T.back, { size: 44, align: "center" });
+  label(COPY.demo, 1010, 700, t, T.hosp + 0.4, T.back, { size: 44, weight: 400, align: "right", plate: false });
 }
 // 19.5: lying still with the phone — the motion line stays flat, so the watch says 「睡着」: big, ringed, held, and said plainly
 function scenePhone(t) {
