@@ -68,6 +68,12 @@ const COVERS = [
   { out: "ep11-xiaohongshu", W: 1080, H: 1440, ep: "EP.11", title: ["没插线，", "电怎么<b>进</b>手机的？"],
     hero: "ep11-hero", heroDy: -170, anchor: [610, 1095], inset: { img: "ep11-inset", cx: 540, cy: 1050, src: 430, x: 850, y: 1125, r: 150 }, tag: "两圈线圈，靠的是磁",
     ser: 108, t1: 252, t2: 398, size: 128, wash: 520 },
+  { out: "ep12-douyin", W: 1080, H: 1920, ep: "EP.12", title: ["手表怎么知道，", "你睡得<b>深不深</b>？"],
+    hero: "ep12-hero", heroDy: 0, anchor: [534, 946], inset: { img: "ep12-inset", cx: 660, cy: 890, src: 330, x: 820, y: 1420, r: 190 }, tag: "看心跳和呼吸猜的",
+    ser: 300, t1: 452, t2: 602, size: 132, wash: 640 },
+  { out: "ep12-xiaohongshu", W: 1080, H: 1440, ep: "EP.12", title: ["手表怎么知道，", "你睡得<b>深不深</b>？"],
+    hero: "ep12-hero", heroDy: -130, anchor: [534, 946], inset: { img: "ep12-inset", cx: 660, cy: 890, src: 330, x: 850, y: 1140, r: 155 }, tag: "看心跳和呼吸猜的",
+    ser: 108, t1: 252, t2: 398, size: 128, wash: 470 },
 ];
 const ONLY = process.argv[2];                                   // node make.mjs ep04 → only those covers
 

@@ -29,6 +29,8 @@ const JOBS = [
   ["../../../episodes/weishenme/08-chongdian", "ep08-inset", 23.6, null, null],        // the two bars: 现在的电量 | 累计用掉的电 (two halves = one)
   ["../../../episodes/weishenme/11-wuxianchongdian", "ep11-hero", 1.3, null, null],     // the phone just landed on the pad, the charging ring lit (the hand lifting away)
   ["../../../episodes/weishenme/11-wuxianchongdian", "ep11-inset", 19.2, null, null],   // the two coils, the field threading the phone's coil
+  ["../../../episodes/weishenme/12-shoubiaoshuimian", "ep12-hero", 1.9, null, null],     // the morning: the wrist up off the blanket, last night's chart on the watch and above it
+  ["../../../episodes/weishenme/12-shoubiaoshuimian", "ep12-inset", 29.7, null, null],   // the heart-and-breath line in deep sleep, the watch saying 「深睡」
 ];
 const ONLY = process.argv[2];                                   // node shots.mjs ep04 → only the jobs whose name starts with ep04
 const browser = await chromium.launch();
@@ -48,6 +50,7 @@ for (const [dir, name, t, camExpr, anchor] of JOBS.filter((j) => !ONLY || j[1].s
     if (typeof window.tag === "function" && name.startsWith("ep06")) window.tag = () => {};          // EP.06: no small tags on the cover art
     if (name === "ep07-inset") { for (const f of ["overlays", "spotlight", "drawCard"]) if (typeof window[f] === "function") window[f] = () => {}; }   // EP.07 inset: the light and the vessel only (no frames, tags or card)
     if (name === "ep08-inset") { window.pill = () => {}; window.label = () => {}; }   // EP.08 inset: the two bars only (no small text cut by the circle)
+    if (name.startsWith("ep12")) { window.drawSubs = () => {}; }   // EP.12: no subtitle card
     if (name.startsWith("ep11")) { window.drawSubs = () => {}; window.label = () => {}; window.leader = () => {}; window.obox = () => {}; window.spotlight = () => {}; }   // EP.11: the picture only
     if (camExpr) { const K = eval(camExpr); window.cam = () => K; }
     if (camExpr && typeof window.sweeping === "function" && typeof window.drawPhone === "function") {
