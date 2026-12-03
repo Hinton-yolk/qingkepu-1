@@ -24,7 +24,7 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
 page.on('console', m => { if (m.type() === 'error') console.error('[page]', m.text()); });
 page.on('pageerror', e => console.error('[pageerror]', e.message));
-await page.goto(`http://localhost:${port}/index.html`);
+await page.goto(`http://localhost:${port}/index.html${process.env.CLEAN ? '?clean' : ''}`);
 await page.waitForFunction(() => window.setTime && window.SCENE_READY);
 await page.evaluate(() => window.SCENE_READY);
 const stage = await page.$('#stage');

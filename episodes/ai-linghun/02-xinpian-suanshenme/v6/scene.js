@@ -930,5 +930,5 @@ function shotEnd(t) { // 从「气」里退出来，回到开场时的位置：�
 
 const QIW = charWorld(drawScreen({ n: IDX_QI + 1, glow: 1, cursor: 1 }));
 CARDS.forEach(c => drawCard(c, 0));
-window.setTime = (t) => { setTime(t); return true; };
+window.setTime = (t) => { setTime(t); if (location.search.includes('clean')) { ov.style.display = 'none'; document.getElementById('shade').style.display = 'none'; flashEl.style.display = 'none'; } return true; };
 window.SCENE_READY = document.fonts.ready.then(() => true);
