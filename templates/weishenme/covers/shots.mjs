@@ -50,7 +50,7 @@ for (const [dir, name, t, camExpr, anchor] of JOBS.filter((j) => !ONLY || j[1].s
     if (typeof window.tag === "function" && name.startsWith("ep06")) window.tag = () => {};          // EP.06: no small tags on the cover art
     if (name === "ep07-inset") { for (const f of ["overlays", "spotlight", "drawCard"]) if (typeof window[f] === "function") window[f] = () => {}; }   // EP.07 inset: the light and the vessel only (no frames, tags or card)
     if (name === "ep08-inset") { window.pill = () => {}; window.label = () => {}; }   // EP.08 inset: the two bars only (no small text cut by the circle)
-    if (name.startsWith("ep12")) { window.drawSubs = () => {}; }   // EP.12: no subtitle card
+    if (name.startsWith("ep12")) { window.drawSubs = () => {}; if (name === "ep12-inset") TL.COPY.demo = ""; }   // EP.12: no subtitle card; the inset's 「示意」 is put on the cover itself
     if (name.startsWith("ep11")) { window.drawSubs = () => {}; window.label = () => {}; window.leader = () => {}; window.obox = () => {}; window.spotlight = () => {}; }   // EP.11: the picture only
     if (camExpr) { const K = eval(camExpr); window.cam = () => K; }
     if (camExpr && typeof window.sweeping === "function" && typeof window.drawPhone === "function") {

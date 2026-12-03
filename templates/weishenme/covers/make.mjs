@@ -69,7 +69,7 @@ const COVERS = [
     hero: "ep11-hero", heroDy: -170, anchor: [610, 1095], inset: { img: "ep11-inset", cx: 540, cy: 1050, src: 430, x: 850, y: 1125, r: 150 }, tag: "两圈线圈，靠的是磁",
     ser: 108, t1: 252, t2: 398, size: 128, wash: 520 },
   { out: "ep12-douyin", W: 1080, H: 1920, ep: "EP.12", title: ["手表怎么知道，", "你睡得<b>深不深</b>？"],
-    hero: "ep12-hero", heroDy: 0, anchor: [534, 946], inset: { img: "ep12-inset", cx: 660, cy: 890, src: 330, x: 820, y: 1420, r: 190 }, tag: "看心跳和呼吸猜的", demo: true,
+    hero: "ep12-hero", heroDy: 0, anchor: [534, 946], inset: { img: "ep12-inset", cx: 660, cy: 890, src: 330, x: 820, y: 1385, r: 180 }, tag: "看心跳和呼吸猜的", demo: true,
     ser: 300, t1: 452, t2: 602, size: 132, wash: 640 },
   { out: "ep12-xiaohongshu", W: 1080, H: 1440, ep: "EP.12", title: ["手表怎么知道，", "你睡得<b>深不深</b>？"],
     hero: "ep12-hero", heroDy: -130, anchor: [534, 946], inset: { img: "ep12-inset", cx: 660, cy: 890, src: 330, x: 850, y: 1140, r: 155 }, tag: "看心跳和呼吸猜的", demo: true,
@@ -109,7 +109,7 @@ function html(c) {
     background: #ECEBE6 url("art/${c.inset2 ? c.inset2.img : ""}.png") no-repeat; background-size: ${c.inset2 ? 1080 * c.inset2.r / c.inset2.src : 0}px ${c.inset2 ? 1920 * c.inset2.r / c.inset2.src : 0}px; background-position: ${c.inset2 ? -(c.inset2.cx - c.inset2.src) * c.inset2.r / c.inset2.src : 0}px ${c.inset2 ? -(c.inset2.cy - c.inset2.src) * c.inset2.r / c.inset2.src : 0}px;
     box-shadow: 0 0 0 8px #141414, 0 18px 40px rgba(20,20,20,0.25); }
   .itag2 { position: absolute; left: ${c.inset2 ? c.inset2.x : 0}px; top: ${c.inset2 ? c.inset2.y + c.inset2.r + 18 : 0}px; transform: translateX(-50%); font: 700 38px "NotoSC"; color: #F1F0EC; background: #141414; padding: 6px 16px 8px; border-radius: 24px; white-space: nowrap; }
-  .demo { position: absolute; left: ${i.x + i.r * 0.55}px; top: ${i.y - i.r - 58}px; font: 400 34px "NotoSC"; color: rgba(20,20,20,0.6); }
+  .demo { position: absolute; left: ${i.x + i.r * 0.62}px; top: ${i.y - i.r - 44}px; font: 400 34px "NotoSC"; color: rgba(20,20,20,0.6); }
   .itag { position: absolute; left: ${i.x}px; top: ${i.y + i.r + 22}px; transform: translateX(-50%); font: 700 40px "NotoSC"; color: #F1F0EC; background: #141414; padding: 6px 18px 8px; border-radius: 26px; white-space: nowrap; }
   </style></head><body><div id="cv">
   <div class="hero"></div>
