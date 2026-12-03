@@ -286,7 +286,7 @@ function icons(x, y, h, t) {
 // 47.75: a week of nights
 function week(t) {
   const k = E.p3out(prog(t, T.week + 0.45, T.week + 1.0)); if (k <= 0) return;
-  const r = mulberry32(5), n = 7, cw = 118, gap = 12, x0 = (W - (n * cw + (n - 1) * gap)) / 2, y = 700;
+  const r = mulberry32(5), n = 7, cw = 118, gap = 12, x0 = (W - (n * cw + (n - 1) * gap)) / 2, y = 760;
   for (let d = 0; d < n; d++) {
     const kd = E.p3out(prog(t, T.week + 0.45 + d * 0.08, T.week + 0.85 + d * 0.08)); if (kd <= 0) continue;
     const x = x0 + d * (cw + gap), shift = (r() - 0.5) * 0.12;
@@ -295,7 +295,6 @@ function week(t) {
     hypno(x + 10, y + 20, cw - 20, 160, 1, (i) => ({ b: watchStage(clamp(uC(i) + shift * (d === 6 ? 0 : 1), 0, 1)) }), { grid: false });
     ctx.restore();
   }
-  label(COPY.weeks, 540, 990, t, T.week + 0.4, T.end, { size: 44, align: "center" });
 }
 
 // ================================================================ scene B: the hospital — electrodes on the head; then down the arm to the watch
@@ -605,82 +604,104 @@ function phoneInset(t, a) {
 
 // ================================================================ v2.4 (user 12-02: 「文字和其他信息要素有点过多」): like EP.05 / EP.07 —
 // one big real thing on screen, one live line above it, one word for what the watch decides. No full-night chart in the middle.
-const STRIP = { x: 90, y: 670, w: 900, h: 210 };
-const MB = (() => { const r = mulberry32(31), b = []; let t = T.boxes - 3; while (t < T.hosp + 1) { b.push(t); t += t < T.spotDeep ? 0.62 : t < T.spotRem ? 1.3 : 0.36 + 0.5 * r(); } return b; })();   // light: brisk and even · deep: slow and even · REM: quick and uneven
-function heartAt(tt) {
-  let v = 0; for (const b of MB) { const d = tt - b; if (d > -0.15 && d < 0.4) v += 1.3 * Math.exp(-((d / 0.05) ** 2)) + 0.4 * Math.exp(-(((d - 0.18) / 0.07) ** 2)); }
-  const br = tt < T.spotDeep ? 0.32 * Math.sin(TAU * tt / 3.0) : tt < T.spotRem ? 0.6 * Math.sin(TAU * tt / 6.0) : 0.5 * Math.sin(TAU * tt / 2.1 + 1.7 * Math.sin(1.7 * tt)) * (0.6 + 0.4 * Math.sin(1.9 * tt));
-  return v + br;
-}
-function motionAt(tt) { const a = Math.sin(Math.PI * clamp((tt - T.play1) / (T.play1End + 0.2 - T.play1))); return a > 0 ? a * (0.7 * Math.sin(tt * 37) + 0.5 * Math.sin(tt * 61 + 1) + 0.3 * Math.sin(tt * 97)) : 0.03 * Math.sin(tt * 31); }
-// the live strip: 动作 until the question about deep/light sleep, then 心跳 · 呼吸
-function liveStrip(t, a = 1) {
-  if (a <= 0.01) return; const S_ = STRIP, sw = prog(t, T.boxes, T.boxes + 0.4);
+const STRIP = { x: 90, y: 670, w: 900, h: 210 };          // the motion line
+const HP = { x: 70, y: 640, w: 940, h: 360 };             // v2.5: the heart panel (user 12-03: the running line alone did not say what it shows)
+function motionAt(tt) { const a = Math.sin(Math.PI * clamp((tt - T.play1) / (T.play1End + 0.2 - T.play1))), b2 = Math.sin(Math.PI * clamp((tt - T.agree) / 0.9)); const e = Math.max(a, b2); return e > 0 ? e * (0.7 * Math.sin(tt * 37) + 0.5 * Math.sin(tt * 61 + 1) + 0.3 * Math.sin(tt * 97)) : 0.03 * Math.sin(tt * 31); }
+function motionStrip(t, a = 1) {
+  if (a <= 0.01) return; const S_ = STRIP;
   glass(() => { ctx.beginPath(); ctx.roundRect(S_.x, S_.y, S_.w, S_.h, 30); }, { tint: 0.5, rim: 2.4, a });
   ctx.save(); ctx.globalAlpha *= a; ctx.font = `700 44px ${UI}`; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(20,20,20,0.8)";
-  const cy = S_.y + S_.h / 2, x0 = S_.x + (sw > 0.5 ? 300 : 180), x1 = S_.x + S_.w - 36;
-  for (const [key, al] of [["m", 1 - sw], ["h", sw]]) {
-    if (al <= 0.01) continue; ctx.save(); ctx.globalAlpha *= al;
-    ctx.fillText(key === "m" ? COPY.rowMotion : COPY.rowHeart, S_.x + 32, cy);
-    ctx.beginPath(); for (let i = 0; i <= 200; i++) { const u = i / 200, tt = t - (1 - u) * 3.2, v = key === "m" ? motionAt(tt) : heartAt(tt); const px = lerp(x0, x1, u), py = cy - v * 48; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-    ctx.strokeStyle = C.ink; ctx.lineWidth = 3.4; ctx.lineJoin = "round"; ctx.stroke(); ctx.restore();
-  }
+  const cy = S_.y + S_.h / 2, x0 = S_.x + 180, x1 = S_.x + S_.w - 36; ctx.fillText(COPY.rowMotion, S_.x + 32, cy);
+  ctx.beginPath(); for (let i = 0; i <= 200; i++) { const u = i / 200, tt = t - (1 - u) * 3.2, v = motionAt(tt); const px = lerp(x0, x1, u), py = cy - v * 48; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 3.4; ctx.lineJoin = "round"; ctx.stroke(); ctx.restore();
+}
+// The heart panel is a still window of the pulse (not a scrolling trace): a spike = one heartbeat, the slow swell under it = one breath.
+// From one sleep stage to the next the same picture morphs: light = brisk and even, deep = far apart and even with long deep breaths,
+// REM = uneven gaps and an uneven breath. Small brackets under the spikes show the gaps, so 「整齐 / 乱」 and 「快 / 慢」 can be seen.
+const GAPS = { light: Array(18).fill(60), deep: Array(18).fill(110), rem: [38, 92, 50, 114, 42, 74, 100, 36, 88, 56, 106, 44, 80, 58, 94, 48, 70, 52] };
+const HX0 = HP.x + 60, HX1 = HP.x + HP.w - 50, HBASE = HP.y + 215;
+function heartMix(t) { return { kd: E.p3io(prog(t, T.spotDeep, T.spotDeep + 1.0)), kr: E.p3io(prog(t, T.spotRem, T.spotRem + 1.0)) }; }
+function heartBeats(t) { const { kd, kr } = heartMix(t), out = []; let x = HX0 + 34;
+  for (let i = 0; i < 18 && x < HX1 - 12; i++) { out.push(x); x += lerp(lerp(GAPS.light[i], GAPS.deep[i], kd), GAPS.rem[i], kr); } return out; }
+function breathAt(x, t) { const { kd, kr } = heartMix(t), u = x - HX0;
+  const L = 12 * Math.sin(TAU * u / 230), D = 26 * Math.sin(TAU * u / 430), R = 18 * Math.sin(TAU * u / 150 + 1.6 * Math.sin(u / 70)) * (0.6 + 0.4 * Math.sin(u / 53));
+  return lerp(lerp(L, D, kd), R, kr); }
+function pulseAt(x, beats) { let v = 0; for (const b of beats) { const d = x - b; if (d > -20 && d < 40) v += Math.exp(-((d / 5.5) ** 2)) + 0.32 * Math.exp(-(((d - 15) / 8) ** 2)); } return v; }
+function heartPanel(t, a = 1) {
+  if (a <= 0.01) return;
+  glass(() => { ctx.beginPath(); ctx.roundRect(HP.x, HP.y, HP.w, HP.h, 34); }, { tint: 0.52, rim: 2.4, a });
+  ctx.save(); ctx.globalAlpha *= a;
+  ctx.font = `700 44px ${UI}`; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(20,20,20,0.8)"; ctx.fillText(COPY.rowHeart, HP.x + 34, HP.y + 56);
+  const beats = heartBeats(t), yAt = (x) => HBASE - 95 * pulseAt(x, beats) - breathAt(x, t);
+  // the breath, drawn on its own under the pulse (from the second lesson on)
+  const bA = E.p3out(prog(t, T.teach2, T.teach2 + 0.5));
+  if (bA > 0.01) { ctx.save(); ctx.globalAlpha *= 0.32 * bA; ctx.setLineDash([12, 10]); ctx.beginPath(); for (let x = HX0; x <= HX1; x += 4) { const y = HBASE + 34 - breathAt(x, t); x === HX0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.strokeStyle = C.ink; ctx.lineWidth = 5; ctx.stroke(); ctx.restore(); }
+  // the pulse
+  ctx.beginPath(); for (let x = HX0; x <= HX1; x += 2) { const y = yAt(x); x === HX0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 3.6; ctx.lineJoin = "round"; ctx.stroke();
+  // a dot reads along the line; each spike it passes lights up = one counted heartbeat
+  const cx = HX0 + ((t - T.boxes) * 300) % (HX1 - HX0), cyy = yAt(cx);
+  for (const b of beats) { const d = cx - b; if (d > -4 && d < 26) { const k = 1 - clamp(d / 26); ctx.save(); ctx.globalAlpha *= k; ctx.strokeStyle = C.acc; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b, yAt(b) - 4, 16 + 10 * (1 - k), 0, TAU); ctx.stroke(); ctx.restore(); } }
+  ctx.fillStyle = C.acc; ctx.beginPath(); ctx.arc(cx, cyy, 9, 0, TAU); ctx.fill();
+  // the gaps between beats (from the light-sleep verdict on): equal brackets = even, long = slow, mixed = uneven
+  const gA = E.p3out(prog(t, T.lightV - 0.3, T.lightV + 0.3));
+  if (gA > 0.01) { ctx.save(); ctx.globalAlpha *= 0.55 * gA; ctx.strokeStyle = C.ink; ctx.lineWidth = 3; const y = HP.y + HP.h - 46;
+    for (let i = 0; i + 1 < beats.length; i++) { const x0 = beats[i] + 5, x1 = beats[i + 1] - 5; if (x1 - x0 < 8) continue; ctx.beginPath(); ctx.moveTo(x0, y - 9); ctx.lineTo(x0, y + 9); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.moveTo(x1, y - 9); ctx.lineTo(x1, y + 9); ctx.stroke(); }
+    ctx.restore(); }
+  // the two lessons, one at a time: a spike = a heartbeat; a swell = a breath
+  const l1 = win(t, T.teach, T.teach2, 0.3, 0.25), l2 = win(t, T.teach2, T.lightV + 0.4, 0.3, 0.3);
+  if (l1 > 0.01) { const b = beats[3], py = yAt(b); ctx.save(); ctx.globalAlpha *= l1; ctx.strokeStyle = C.acc; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(b, py - 2, 24, 0, TAU); ctx.stroke(); ctx.restore();
+    leader(b + 150, HP.y + 70, b + 18, py - 18, E.p3out(prog(t, T.teach, T.teach + 0.3)), l1); label(COPY.spike, b + 160, HP.y + 74, t, T.teach, T.teach2, { size: 44, col: C.ink }); }
+  if (l2 > 0.01) { const x = HX0 + 230 + 0.25 * 230, py = HBASE + 34 - breathAt(x, t); leader(x + 120, HP.y + 70, x, py - 10, E.p3out(prog(t, T.teach2, T.teach2 + 0.3)), l2); label(COPY.swell, x + 130, HP.y + 74, t, T.teach2, T.lightV + 0.4, { size: 44, col: C.ink }); }
   ctx.restore();
 }
 // what the watch decides, said in one word next to it
 function verdictAt(t) {
-  if (t < T.play1 + 0.55) return null; if (t < T.play2 + 0.45) return "醒着"; if (t < T.boxes + 0.6) return "睡着"; if (t < T.deep) return "浅睡";   // the question 「深睡浅睡怎么分」: a brisk, even heart = light first, then it slows = deep
-  if (t < T.spotRem) return "深睡"; if (t < T.rem) return "?"; return "快速眼动";
+  if (t < T.play1 + 0.55) return null; if (t < T.play2 + 0.45) return "醒着"; if (t < T.lightV) return "睡着"; if (t < T.deep) return "浅睡";
+  if (t < T.spotRem) return "深睡"; if (t < T.rem) return "?"; if (t < T.hosp + 0.3) return "快速眼动";
+  // v2.5: how good is it — the watch alone. Asleep / awake: right. Deep / REM: it often lands on 「浅睡」.
+  if (t < T.agree + 0.25) return "?"; if (t < T.agree + 1.0) return "醒着"; if (t < T.miss) return "睡着";
+  const seq = ["深睡", "快速眼动", "浅睡", "深睡", "快速眼动", "浅睡"], times = [0, 0.14, 0.3, 0.5, 0.74, 1.05]; let w = seq[0]; times.forEach((x, i) => { if (t >= T.miss + x) w = seq[i]; }); return w;
 }
-function verdictPill(word, x, y, t, tChange) {
-  if (!word) return; const sz = 64, font = `${sz}px ${DISPLAY}`, w = mw(font, word) + 64, k = spring(t - tChange, 16, 0.55);
-  ctx.save(); ctx.translate(x, y); ctx.scale(lerp(0.6, 1, clamp(k, 0, 1.2)), lerp(0.6, 1, clamp(k, 0, 1.2)));
-  ctx.beginPath(); ctx.roundRect(-w / 2, -50, w, 100, 50); ctx.fillStyle = "rgba(16,19,23,0.92)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 2; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-14, 49); ctx.lineTo(0, 72); ctx.lineTo(14, 49); ctx.fillStyle = "rgba(16,19,23,0.92)"; ctx.fill();
-  ctx.font = font; ctx.fillStyle = "#F4F5F7"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(word, 0, 4); ctx.restore();
-}
-const VCHG = () => [T.play1 + 0.55, T.play2 + 0.45, T.boxes + 0.6, T.deep, T.spotRem, T.rem];
+const VCHG = () => [T.play1 + 0.55, T.play2 + 0.45, T.lightV, T.deep, T.spotRem, T.rem, T.hosp + 0.3, T.agree + 0.25, T.agree + 1.0, T.miss, T.miss + 0.14, T.miss + 0.3, T.miss + 0.5, T.miss + 0.74, T.miss + 1.05];
 function lastChange(t) { let c = 0; for (const x of VCHG()) if (t >= x) c = x; return c; }
+function verdictPill(word, x, y, t, tChange, o = {}) {
+  if (!word) return; const sz = 64, font = `${sz}px ${DISPLAY}`, w = mw(font, word) + 64, k = spring(t - tChange, 16, 0.55), S0 = o.scale ?? 1;
+  ctx.save(); ctx.translate(x, y); const s_ = S0 * lerp(0.6, 1, clamp(k, 0, 1.2)); ctx.scale(s_, s_);
+  ctx.beginPath(); ctx.roundRect(-w / 2, -50, w, 100, 50); ctx.fillStyle = "rgba(16,19,23,0.92)"; ctx.fill(); ctx.strokeStyle = o.ring ? C.acc : "rgba(255,255,255,0.8)"; ctx.lineWidth = o.ring ? 5 : 2; ctx.stroke();
+  if (o.tail !== false) { ctx.beginPath(); ctx.moveTo(-14, 49); ctx.lineTo(0, 72); ctx.lineTo(14, 49); ctx.fillStyle = "rgba(16,19,23,0.92)"; ctx.fill(); }
+  ctx.font = font; ctx.fillStyle = "#F4F5F7"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(word, 0, 4);
+  if (o.check) { const kc = E.p3out(clamp(o.check)); ctx.globalAlpha *= kc; ctx.font = `76px ${DISPLAY}`; ctx.fillStyle = C.ink; ctx.textAlign = "left"; ctx.fillText("✓", w / 2 + 22, 4); }
+  if (o.doubt) { const kq = E.p3out(clamp(o.doubt)); ctx.save(); ctx.globalAlpha *= kq; ctx.translate(w / 2 - 4, -46); ctx.scale(lerp(0.5, 1, kq), lerp(0.5, 1, kq)); ctx.beginPath(); ctx.arc(0, 0, 30, 0, TAU); ctx.fillStyle = C.acc; ctx.fill(); ctx.font = `48px ${DISPLAY}`; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("?", 1, 3); ctx.restore(); }
+  ctx.restore();
+}
 function sceneMech(t) {
   blanket(t);
-  const env = Math.sin(Math.PI * clamp((t - T.play1) / (T.play1End + 0.2 - T.play1))), ph = TAU * 1.7 * (t - T.play1);
+  const env = Math.max(Math.sin(Math.PI * clamp((t - T.play1) / (T.play1End + 0.2 - T.play1))), Math.sin(Math.PI * clamp((t - T.agree) / 0.9))), ph = TAU * 1.7 * t;
   const pose = { x: 470 + 4 * Math.sin(0.5 * t) + 46 * env * Math.sin(ph), y: 1320 + 1.2 * Math.sin(TAU * t / 3.3) - 26 * env * Math.abs(Math.sin(ph)), s: 1.3, rot: 0.08 + 0.13 * env * Math.sin(ph + 0.8) };
   shadow(pose.x + 40, pose.y + 95, 560, 70, 0.18);
   drawArm(pose, 1, { screen: 0, chart: null });
-  liveStrip(t);
-  verdictPill(verdictAt(t), pose.x, pose.y - 250, t, lastChange(t));
+  const sw = prog(t, T.boxes, T.boxes + 0.4), out = 1 - prog(t, T.hosp, T.hosp + 0.4);
+  motionStrip(t, (1 - sw) * out + (t >= T.hosp ? 0 : 0)); heartPanel(t, sw * out);
+  // the self-test (no panel): the pill rises a little and gets its ✓ / ?
+  const up = E.p3io(prog(t, T.hosp, T.hosp + 0.5)), py = pose.y - 250 - 120 * up;
+  const chk = t >= T.agree + 0.2 && t < T.miss ? prog(t, lastChange(t) + 0.2, lastChange(t) + 0.5) : 0, dbt = t >= T.miss + 1.05 ? prog(t, T.miss + 1.15, T.miss + 1.45) : 0;
+  verdictPill(verdictAt(t), pose.x, py, t, lastChange(t), { check: chk, doubt: dbt });
+  label(COPY.oftenLight, 540, py + 150, t, T.miss + 1.3, T.back, { size: 44, align: "center" });
 }
-// 19.5: lying still with the phone — the motion line stays flat, so the watch says 「睡着」
+// 19.5: lying still with the phone — the motion line stays flat, so the watch says 「睡着」: big, ringed, held, and said plainly
 function scenePhone(t) {
   blanket(t);
   const k = E.p3out(prog(t, T.phone, T.phone + 0.6)), [px, py, pw, ph] = PH_.phone, sc = 0.95;
-  ctx.save(); ctx.translate(470, 1070 + 30 * (1 - k)); ctx.scale(sc, sc); ctx.translate(-(px + pw / 2), -(py + ph / 2)); drawPhoneHand(t); ctx.restore();
-  liveStrip(t);
-  if (t >= T.phoneAns) { const wx = 470 + (905 - (px + pw / 2)) * sc, wy = 1070 + (660 - (py + ph / 2)) * sc; verdictPill("睡着", wx + 60, wy - 150, t, T.phoneAns); }
-}
-// 35.5: how good is the guess — two cards, one word each
-function sceneVerdicts(t) {
-  const k = E.p3out(prog(t, T.hosp, T.hosp + 0.5)), cards = [{ x: 70, who: COPY.hospital }, { x: 590, who: COPY.watch }], y = 700, w = 420, h = 560;
-  const miss2 = T.miss + 1.6;    // 「分到深睡、做梦，常常对不上」: first deep, then REM — each time the watch said light
-  const words = t < T.agree ? ["?", "?"] : t < T.miss ? ["睡着", "睡着"] : t < miss2 ? ["深睡", "浅睡"] : ["快速眼动", "浅睡"], tc = t < T.agree ? T.hosp : t < T.miss ? T.agree : t < miss2 ? T.miss : miss2, miss = t >= T.miss;
-  cards.forEach((c, i) => {
-    ctx.save(); ctx.globalAlpha *= k; ctx.translate(0, 40 * (1 - k));
-    glass(() => { ctx.beginPath(); ctx.roundRect(c.x, y, w, h, 40); }, { tint: 0.55, rim: 2.4 });
-    ctx.font = `700 52px ${UI}`; ctx.fillStyle = "rgba(20,20,20,0.85)"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(c.who, c.x + w / 2, y + 86);
-    // who is judging: the head with its electrodes / the watch
-    ctx.save(); ctx.beginPath(); ctx.roundRect(c.x + 20, y + 110, w - 40, 190, 24); ctx.clip();
-    if (i === 0) { drawHead(c.x + w / 2 + 10, y + 215, 0.2); electrodes(c.x + w / 2 + 10, y + 215, 0.2, 1); }
-    else { ctx.translate(c.x + w / 2, y + 205); ctx.rotate(Math.PI / 2); ctx.scale(0.62, 0.62); strapStub(); drawWatch({ screen: 0, chart: null }); }
-    ctx.restore();
-    // the word
-    const changed = !(t >= miss2 && i === 1), sc = changed ? slamScale(t - tc - i * 0.12) : 1, col = miss && i === 1 ? C.acc : C.ink, fs = Math.min(128, Math.floor((w - 50) / [...words[i]].length));
-    ctx.save(); ctx.translate(c.x + w / 2, y + 430); ctx.scale(sc, sc); ctx.font = `${fs}px ${DISPLAY}`; ctx.fillStyle = col; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(words[i], 0, 0); ctx.restore();
-    ctx.restore();
-  });
-  // between them: = or ≠
-  if (t >= T.agree) { const sym = miss ? "≠" : "=", a = E.p3out(prog(t, miss ? T.miss + 0.2 : T.agree + 0.2, (miss ? T.miss : T.agree) + 0.5));
-    ctx.save(); ctx.globalAlpha *= a * k; ctx.font = `150px ${DISPLAY}`; ctx.fillStyle = miss ? C.acc : C.ink; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(sym, 540, y + 425); ctx.restore(); }
-  label(COPY.demo, 1000, y + h + 70, t, T.hosp + 0.4, T.back, { size: 44, weight: 400, align: "right", plate: false });
+  ctx.save(); ctx.translate(430, 1080 + 30 * (1 - k)); ctx.scale(sc, sc); ctx.translate(-(px + pw / 2), -(py + ph / 2)); drawPhoneHand(t); ctx.restore();
+  motionStrip(t);
+  if (t >= T.phoneAns) {
+    const wx = 430 + (905 - (px + pw / 2)) * sc, wy = 1080 + (660 - (py + ph / 2)) * sc, bx = 800, by = 1030;
+    leader(bx - 40, by + 70, wx + 14, wy - 40, E.p3out(prog(t, T.phoneAns + 0.1, T.phoneAns + 0.4)), 0.8);
+    for (const d of [0, 0.5]) { const u = prog(t, T.phoneAns + d, T.phoneAns + d + 0.9); if (u > 0 && u < 1) { ctx.save(); ctx.globalAlpha *= 1 - u; ctx.strokeStyle = C.acc; ctx.lineWidth = 6; ctx.beginPath(); ctx.roundRect(bx - 130 - 80 * u, by - 75 - 50 * u, 260 + 160 * u, 150 + 100 * u, 75 + 50 * u); ctx.stroke(); ctx.restore(); } }
+    verdictPill("睡着", bx, by, t, T.phoneAns, { scale: 1.5, ring: true, tail: false });
+    label(COPY.stillAwake, bx, by + 140, t, T.phoneAns + 0.5, T.boxes, { size: 48, align: "center", col: C.acc });
+  }
 }
 
 // ================================================================ transitions + the frame
@@ -723,13 +744,11 @@ function frame(t) {
   else if (t < T.diveEnd) sceneDive(t);
   else if (t < T.night + 0.5) iris(t, T.night, () => sceneWatch(t), () => sceneMech(t), 470, 1320);
   else if (t < T.phone) sceneMech(t);
-  else if (t < T.phone + 0.5) iris(t, T.phone, () => sceneMech(t), () => scenePhone(t), 470, 1030);
+  else if (t < T.phone + 0.5) iris(t, T.phone, () => sceneMech(t), () => scenePhone(t), 430, 1080);
   else if (t < T.boxes) scenePhone(t);
   else if (t < T.boxes + 0.5) iris(t, T.boxes, () => scenePhone(t), () => sceneMech(t), 470, 1320);
-  else if (t < T.hosp) sceneMech(t);
-  else if (t < T.hosp + 0.5) iris(t, T.hosp, () => sceneMech(t), () => sceneVerdicts(t));
-  else if (t < T.back) sceneVerdicts(t);
-  else if (t < T.back + 0.5) iris(t, T.back, () => sceneVerdicts(t), () => sceneMorning(t, T.lift2, T.lift2End, T.lift2End - 0.4), 440, 1185);
+  else if (t < T.back) sceneMech(t);
+  else if (t < T.back + 0.5) iris(t, T.back, () => sceneMech(t), () => sceneMorning(t, T.lift2, T.lift2End, T.lift2End - 0.4), 440, 1185);
   else { sceneMorning(t, T.lift2, T.lift2End, T.lift2End - 0.4); week(t); }
   ctx.restore();
   drawSubs(t);

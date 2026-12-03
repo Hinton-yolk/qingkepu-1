@@ -22,20 +22,20 @@
     q2: 13.25, night: 12.75, rowM: 12.75, rowH: 13.25, rowS: 13.75,
     a5: 15.5, play1: 15.0, play1End: 16.25,
     a6: 17.75, play2: 17.25, play2End: 18.75, fall: 18.5,
-    q6: 20.0, phone: 19.5, phoneAns: 20.5,              // v2.2 (user 12-02): the phone beat moved up, right after 「记成睡着」
-    q3: 22.25, boxes: 21.75,
-    a7: 24.5, spotDeep: 24.0,
-    a8: 26.75, deep: 26.25, light: 26.65,
-    q4: 29.0, spotRem: 28.5,
-    a9: 31.25, rem: 30.75,
-    a10: 33.5, still: 32.75,
-    q5: 36.0, hosp: 35.5,
-    a11: 38.0, agree: 37.5,
-    a12: 40.25, miss: 39.75,
-    back: 42.5, lift2: 42.5, lift2End: 43.0,             // v2.2: 「所以，它到底怎么知道的？」 deleted
-    a13: 43.0, icons: 43.5,
-    tip: 46.25, week: 45.75,
-    end: 49.25, endMorph: 49.85, title1: 49.75, ep: 50.75, sting: 51.75,
+    q6: 20.0, phone: 19.5, phoneAns: 20.25,              // v2.5 (user 12-03): the 「睡着」 answer bigger, held longer
+    q3: 23.0, boxes: 22.5, teach: 23.0, teach2: 24.0, lightV: 25.25,   // v2.5: first teach what the line shows (a spike = a beat, a swell = a breath)
+    a7: 26.5, spotDeep: 26.0,
+    a8: 28.75, deep: 28.25, light: 28.65,
+    q4: 31.0, spotRem: 30.5,
+    a9: 33.25, rem: 32.75,
+    a10: 35.5, still: 34.75,
+    q5: 38.0, hosp: 37.5,                                // v2.5: no hospital comparison — the watch tests itself
+    a11: 40.0, agree: 39.5,
+    a12: 42.25, miss: 41.75,
+    back: 44.5, lift2: 44.5, lift2End: 45.0,
+    a13: 45.0, icons: 45.5,
+    tip: 48.25, week: 47.75,
+    end: 51.75, endMorph: 52.35, title1: 52.25, ep: 53.25, sting: 54.25,
   };
   const T = {}; for (const k in S) T[k] = +q(S[k]).toFixed(4);
   const DUR = +(T.sting + 1.25).toFixed(4);
@@ -55,17 +55,17 @@
     a7: ["心跳慢下来，", "呼吸也变[匀]了"],
     a8: ["这一段，", "手表会猜是[深睡]"],
     q4: ["那身体不动，", "心跳呼吸却[乱]了呢？"],
-    a9: ["这时候，", "你多半在[做梦]"],
+    a9: ["这一段，", "手表会猜是[快速眼动]"],
     a10: ["这一段，手脚", "几乎[动不了]"],
-    q5: ["那它猜得[准]吗？"],
+    q5: ["那它测得[准]吗？"],
     a11: ["睡没睡着，", "大多[猜得对]"],
     a12: ["分到深睡、做梦，", "常常[对不上]"],
     q6: ["躺着不动刷手机，", "它会记成[什么]？"],
     a13: ["它没看你的[脑子]，", "是从身体[猜]出来的"],
-    tip: ["一晚的结果，", "别太[当真]"],
+    tip: ["一晚的结果，", "别太[当真]，", "看几周的[变化]"],
     // small labels
     eegNote: "医院的睡眠监测 · 看脑电波", accel: "加速度计", ledNote: "绿光测心跳", someOnly: "有的表只看动作和呼吸",
-    rowMotion: "动作", rowHeart: "心跳 · 呼吸", bit: "一小段一小段地判断", restLight: "其余：浅睡", remNote: "快速眼动睡眠",
+    rowMotion: "动作", spike: "一个尖 = 心跳一下", swell: "一个起伏 = 呼吸一次", stillAwake: "其实你还醒着", oftenLight: "深睡、快速眼动，常被记成浅睡", rowHeart: "心跳 · 呼吸", bit: "一小段一小段地判断", restLight: "其余：浅睡", remNote: "快速眼动睡眠",
     hospital: "医院", watch: "手表", demo: "示意", asleep: "睡着", awake: "清醒", tipTag: "小提示", weeks: "看几周的变化",
     stages: ["清醒", "快速眼动", "浅睡", "深睡"],
     end: ["你每天都在用，", "但你不知道", "它[怎么工作]"], epNum: "EP.12", epName: "手表睡眠",
