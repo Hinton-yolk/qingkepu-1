@@ -196,7 +196,7 @@ function bandLabels(x, y, h, a = 1, o = {}) {
 
 // ================================================================ subtitles (version A: frosted glass card, centred)
 const SUB = { y0: 236, size: 104, lh: 138, pad: 60 };
-function subMetrics(s) { const three = s.lines.length === 3, size = three ? 96 : SUB.size, lh = three ? 124 : SUB.lh; const font = `${size}px ${DISPLAY}`;
+function subMetrics(s) { const size = SUB.size, lh = SUB.lh; /* v2.6 (user 12-05): every subtitle the same size, 3 lines too */ const font = `${size}px ${DISPLAY}`;
   const wMax = Math.max(...s.lines.map((l) => mw(font, plain(l)))); return { size, lh, font, w: Math.min(W - 96, wMax + 120), h: s.lines.length * lh + 74 }; }
 function drawSubs(t) {
   let i = SUBS.findIndex((s) => t >= s.t0 && t < s.t1); if (i < 0) return;
@@ -431,7 +431,7 @@ function sceneWatch(t) {
   const chip = sp(CHIP[0] * INS, CHIP[1] * INS), led = sp(0, 30);
   spotlight(chip[0], chip[1], 150, 150, st.chip * 0.8);
   if (t >= T.chip && t < T.night) { const k = E.p3out(prog(t, T.chip, T.chip + 0.35)); leader(250, 676, chip[0] - 40, chip[1] - 30, k); label(COPY.accel, 110, 662, t, T.chip, T.night, { size: 44 }); }
-  label(COPY.demo, 110, 1200, t, T.xray + 0.3, T.chip + 0.6, { size: 44, weight: 400 });
+  label(COPY.demo, 110, 1200, t, T.xray + 0.3, T.chip + 0.6, { size: 44 });
   if (t >= T.led && t < T.night) { const k = E.p3out(prog(t, T.led, T.led + 0.35)); leader(860, 1150, led[0] + 70, led[1] + 10, k); label(COPY.ledNote, 1000, 1200, t, T.led, T.night, { size: 44, align: "right" }); }
 }
 
@@ -478,14 +478,14 @@ function sceneNight(t) {
   // the epoch under judgement: one slot at a time
   if (up > 0 && up < 1 && t < T.q3) { const i = Math.min(NE - 1, Math.floor(up * NE)), x = PX0 + i * (PX1 - PX0) / NE;
     ctx.save(); ctx.fillStyle = "rgba(255,74,28,0.12)"; ctx.fillRect(x, ROWM.y, (PX1 - PX0) / NE, HYP.y + HYP.h - ROWM.y); ctx.strokeStyle = C.acc; ctx.lineWidth = 2.5; ctx.strokeRect(x, ROWM.y, (PX1 - PX0) / NE, HYP.y + HYP.h - ROWM.y); ctx.restore(); }
-  label(COPY.bit, PX0, NC.y + 68, t, T.rowS + 0.2, T.a5 + 0.5, { size: 44, weight: 400 });
-  label(COPY.demo, NC.x + NC.w - 30, NC.y + 68, t, T.night + 0.3, T.still + 0.5, { size: 44, weight: 400, align: "right", plate: false });
+  label(COPY.bit, PX0, NC.y + 68, t, T.rowS + 0.2, T.a5 + 0.5, { size: 44 });
+  label(COPY.demo, NC.x + NC.w - 30, NC.y + 68, t, T.night + 0.3, T.still + 0.5, { size: 44, align: "right", plate: false });
   // 15.5 moving → awake: a small arrow from the jagged motion to the 清醒 band
   if (t >= T.play1 && t < T.a6 + 0.4) { const k = E.p3out(prog(t, T.play1End - 0.3, T.play1End + 0.2)), fo = 1 - prog(t, T.a6, T.a6 + 0.4); arrowS(ux(0.04), ROWM.y + ROWM.h - 10, ux(0.04), HYP.y + 10, k, fo); }
   // 17.75 still → asleep: the three lower bands light up together
   const fa = win(t, T.fall, T.phone + 0.3, 0.3, 0.4);
   if (fa > 0.01) { ctx.save(); ctx.globalAlpha *= 0.5 * fa; ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.beginPath(); ctx.roundRect(PX0 - 6, HYP.y + HYP.h / 4, PX1 - PX0 + 12, HYP.h * 0.75, 12); ctx.fill(); ctx.restore();
-    label(COPY.asleep, ux(0.5), HYP.y + HYP.h * 0.62, t, T.fall, T.phone + 0.3, { size: 48, align: "center", col: C.ink }); }
+    label(COPY.asleep, ux(0.5), HYP.y + HYP.h * 0.62, t, T.fall, T.phone + 0.3, { size: 44, align: "center", col: C.ink }); }
   // 20.0 the two still stretches, boxed
   const bx = win(t, T.boxes, T.a7 + 0.2, 0.4, 0.3);
   for (const seg of [SEG.deep, SEG.rem]) { const x = ux(seg[0]) - 4, w = ux(seg[1]) - ux(seg[0]) + 8; obox(x, ROWM.y + 8, w, ROWH.y + ROWH.h - ROWM.y - 8, E.p3out(prog(t, T.boxes, T.boxes + 0.4)), bx); }
@@ -503,7 +503,7 @@ function sceneNight(t) {
     const seg = SEG.phone, x = ux(seg[0]) - 6, w = ux(seg[1]) - ux(seg[0]) + 12;
     ctx.save(); ctx.globalAlpha *= 0.6 * pa; ctx.beginPath(); ctx.rect(NC.x + 4, ROWM.y - 10, NC.w - 8, HYP.y + HYP.h - ROWM.y + 20); ctx.rect(x + w, ROWM.y - 10, -w, HYP.y + HYP.h - ROWM.y + 20); ctx.fillStyle = "rgba(236,238,241,1)"; ctx.fill("evenodd"); ctx.restore();
     obox(x, ROWM.y - 6, w, HYP.y + HYP.h - ROWM.y + 12, E.p3out(prog(t, T.phone, T.phone + 0.4)), pa);
-    label(COPY.asleep, x + w + 14, HYP.y + HYP.h * 0.62, t, T.phoneAns, T.boxes, { size: 52, col: C.acc });
+    label(COPY.asleep, x + w + 14, HYP.y + HYP.h * 0.62, t, T.phoneAns, T.boxes, { size: 44, col: C.acc });
   }
   label(COPY.restLight, PX1, HYP.y + HYP.h * 0.5 + 8, t, T.light + 0.2, T.q4, { size: 44, align: "right" });
   ctx.restore();
@@ -551,7 +551,7 @@ function sceneCompare(t) {
   // chart titles
   label(COPY.hospital, NC.x + 40, HC.y - 18, t, T.hosp, T.end, { size: 44, col: C.ink, plate: false });
   label(COPY.watch, NC.x + 40, WCH.y - 18, t, T.hosp, T.end, { size: 44, col: C.ink, plate: false });
-  label(COPY.demo, NC.x + NC.w - 30, HC.y - 18, t, T.hosp + 0.4, T.end, { size: 44, weight: 400, align: "right", plate: false });
+  label(COPY.demo, NC.x + NC.w - 30, HC.y - 18, t, T.hosp + 0.4, T.end, { size: 44, align: "right", plate: false });
   bandLabels(PX0 - 24, HC.y, HC.h, 1); bandLabels(PX0 - 24, WCH.y, WCH.h, 1);
   hypno(PX0, HC.y, PX1 - PX0, HC.h, hu, finalHosp);
   hypno(PX0, WCH.y, PX1 - PX0, WCH.h, 1, finalWatch);
@@ -632,7 +632,8 @@ function heartPanel(t, a = 1) {
   glass(() => { ctx.beginPath(); ctx.roundRect(HP.x, HP.y, HP.w, HP.h, 34); }, { tint: 0.52, rim: 2.4, a });
   ctx.save(); ctx.globalAlpha *= a;
   ctx.font = `700 44px ${UI}`; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(20,20,20,0.8)"; ctx.fillText(COPY.rowHeart, HP.x + 34, HP.y + 56);
-  ctx.font = `400 44px ${UI}`; ctx.textAlign = "right"; ctx.fillStyle = "rgba(20,20,20,0.6)"; ctx.fillText(COPY.demo, HP.x + HP.w - 30, HP.y + 56); ctx.textAlign = "left";
+  { const lt = Math.max(win(t, T.teach, T.teach2, 0.3, 0.25), win(t, T.teach2, T.lightV + 0.4, 0.3, 0.3));   // 「示意」 steps aside while a lesson label is up
+    ctx.save(); ctx.globalAlpha *= 1 - lt; ctx.font = `700 44px ${UI}`; ctx.textAlign = "right"; ctx.fillStyle = "rgba(20,20,20,0.6)"; ctx.fillText(COPY.demo, HP.x + HP.w - 30, HP.y + 56); ctx.restore(); }
   const beats = heartBeats(t), yAt = (x) => HBASE - 95 * pulseAt(x, beats) - breathAt(x, t);
   // the breath, drawn on its own under the pulse (from the second lesson on)
   const bA = E.p3out(prog(t, T.teach2, T.teach2 + 0.5));
@@ -689,7 +690,7 @@ function sceneMech(t) {
   const chk = t >= T.agree + 0.2 && t < T.miss ? prog(t, lastChange(t) + 0.2, lastChange(t) + 0.5) : 0, dbt = t >= T.miss + 1.05 ? prog(t, T.miss + 1.15, T.miss + 1.45) : 0;
   verdictPill(verdictAt(t), pose.x, py, t, lastChange(t), { check: chk, doubt: dbt });
   label(COPY.oftenLight, 540, py + 150, t, T.miss + 1.3, T.back, { size: 44, align: "center" });
-  label(COPY.demo, 1010, 700, t, T.hosp + 0.4, T.back, { size: 44, weight: 400, align: "right", plate: false });
+  label(COPY.demo, 1010, 700, t, T.hosp + 0.4, T.back, { size: 44, align: "right", plate: false });
 }
 // 19.5: lying still with the phone — the motion line stays flat, so the watch says 「睡着」: big, ringed, held, and said plainly
 function scenePhone(t) {
@@ -700,9 +701,9 @@ function scenePhone(t) {
   if (t >= T.phoneAns) {
     const wx = 430 + (905 - (px + pw / 2)) * sc, wy = 1080 + (660 - (py + ph / 2)) * sc, bx = 800, by = 1030;
     leader(bx - 40, by + 70, wx + 14, wy - 40, E.p3out(prog(t, T.phoneAns + 0.1, T.phoneAns + 0.4)), 0.8);
-    for (const d of [0, 0.5]) { const u = prog(t, T.phoneAns + d, T.phoneAns + d + 0.9); if (u > 0 && u < 1) { ctx.save(); ctx.globalAlpha *= 1 - u; ctx.strokeStyle = C.acc; ctx.lineWidth = 6; ctx.beginPath(); ctx.roundRect(bx - 130 - 80 * u, by - 75 - 50 * u, 260 + 160 * u, 150 + 100 * u, 75 + 50 * u); ctx.stroke(); ctx.restore(); } }
-    verdictPill("睡着", bx, by, t, T.phoneAns, { scale: 1.5, ring: true, tail: false });
-    label(COPY.stillAwake, bx, by + 140, t, T.phoneAns + 0.5, T.boxes, { size: 48, align: "center", col: C.acc });
+    for (const d of [0, 0.5]) { const u = prog(t, T.phoneAns + d, T.phoneAns + d + 0.9); if (u > 0 && u < 1) { ctx.save(); ctx.globalAlpha *= 1 - u; ctx.strokeStyle = C.acc; ctx.lineWidth = 6; ctx.beginPath(); ctx.roundRect(bx - 96 - 80 * u, by - 50 - 50 * u, 192 + 160 * u, 100 + 100 * u, 50 + 50 * u); ctx.stroke(); ctx.restore(); } }
+    verdictPill("睡着", bx, by, t, T.phoneAns, { ring: true, tail: false });
+    label(COPY.stillAwake, bx, by + 110, t, T.phoneAns + 0.5, T.boxes, { size: 44, align: "center", col: C.acc });
   }
 }
 

@@ -109,7 +109,7 @@ function html(c) {
     background: #ECEBE6 url("art/${c.inset2 ? c.inset2.img : ""}.png") no-repeat; background-size: ${c.inset2 ? 1080 * c.inset2.r / c.inset2.src : 0}px ${c.inset2 ? 1920 * c.inset2.r / c.inset2.src : 0}px; background-position: ${c.inset2 ? -(c.inset2.cx - c.inset2.src) * c.inset2.r / c.inset2.src : 0}px ${c.inset2 ? -(c.inset2.cy - c.inset2.src) * c.inset2.r / c.inset2.src : 0}px;
     box-shadow: 0 0 0 8px #141414, 0 18px 40px rgba(20,20,20,0.25); }
   .itag2 { position: absolute; left: ${c.inset2 ? c.inset2.x : 0}px; top: ${c.inset2 ? c.inset2.y + c.inset2.r + 18 : 0}px; transform: translateX(-50%); font: 700 38px "NotoSC"; color: #F1F0EC; background: #141414; padding: 6px 16px 8px; border-radius: 24px; white-space: nowrap; }
-  .demo { position: absolute; left: ${i.x + i.r * 0.62}px; top: ${i.y - i.r - 44}px; font: 400 34px "NotoSC"; color: rgba(20,20,20,0.6); }
+  .demo { position: absolute; left: ${i.x + i.r * 0.62}px; top: ${i.y - i.r - 44}px; font: 400 38px "NotoSC"; color: rgba(20,20,20,0.62); letter-spacing: 1px; }
   .itag { position: absolute; left: ${i.x}px; top: ${i.y + i.r + 22}px; transform: translateX(-50%); font: 700 40px "NotoSC"; color: #F1F0EC; background: #141414; padding: 6px 18px 8px; border-radius: 26px; white-space: nowrap; }
   </style></head><body><div id="cv">
   <div class="hero"></div>
