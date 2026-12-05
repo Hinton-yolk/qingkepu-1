@@ -21,4 +21,7 @@ for weight, f in [("bold", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
     col = TTCollection(f)
     sc = next(ft for ft in col.fonts if "CJK SC" in ft["name"].getDebugName(1))
     sub(sc, ROOT / f"assets/fonts/noto-sc-{weight}.woff2")
+# EP.12 v2.7: a Medium (500) face for the verdict bubbles and chart names (Noto Sans SC 500, OFL; the repo's copy covers GB2312)
+MED = ROOT.parent.parent.parent / "templates/guanghulian/engine/lib/fonts/NotoSansSC-500.woff"
+if MED.exists(): sub(TTFont(str(MED)), ROOT / "assets/fonts/noto-sc-medium.woff2")
 print(len(uni), "code points")

@@ -95,6 +95,8 @@ EP.07 之前的集不回头改。
 - **交付顺序**（用户 2026-11-11）：成片最终确认前只出一个视频（1080×1920）；观众过了、用户确认视频没问题，再出两张封面、小红书全屏版和 `publish.md`。见仓库 `CLAUDE.md`「交付顺序」。
   小红书全屏版 1080×2340：把每帧顶部 24 行模糊拉伸成 420 px 补在上方。
 - 每集一个项目目录：`index.html`、`timeline.js`、`render.mjs`、`music/score.mjs`、`tools/`（master.sh、beatcheck.mjs、motion.py、fonts.py、verify.sh）、`assets/fonts/`、`SPEC.md`、`REVIEW.md`、`FACTS.md`。
+- **字体：每集都要按本集文字重新子集化，渲染前查零回退**（用户 2026-12-05：EP.12 拷了 EP.11 的子集字体，缺 55 个字，回退成系统字体，「同一句话、甚至同一个词里混用了两套字体」）。改完字幕或小字就跑 `python3 tools/fonts.py`，再跑 `python3 tools/fontcheck.py`（EP.12 目录里有），必须 PASS。
+- **字体分工和字号档**（用户 2026-12-05：「文字字体、字号、粗细杂乱不统一」；EP.12 起）：得意黑只用于字幕卡和片尾卡主文案（「你每天都在用…」、EP.xx）；其余一律 Noto Sans SC 正体。四档：L1 字幕 得意黑 104 px（三行也是 104）；L2 判断气泡、图表行名 / 档名 Noto 500 48 px；L3 注释、「小提示」 Noto 400 44 px；L4「示意」Noto 400 44 px 浅灰、无底板、放内容区右上角。片尾副标题（集名）Noto 500。高亮词与同句同字体同字号，只靠颜色和下划线。
 - 试过但被否掉的：animate 的变形转场样例（「转场太硬」）；three.js 拆解（每帧 21–34 秒，太慢）。用户：「我比较 prefer 现有版本」。
 - **开新一集从模板开始**：`templates/weishenme/`（以 EP.02 为骨架，含系列圣经 `SERIES.md`、封面脚本 `covers/`），步骤和命令见 `templates/weishenme/README.md`。
 - 已有各集源码：`episodes/weishenme/01-tuoluoyi/`、`02-weibolu/`、`03-jiangzaoerji/`（降噪耳机）、`04-chupingshoutao/`（触摸屏）、`05-tizhicheng/`（体脂秤）；距离传感器 v1 不做了，存档在 `archive/weishenme/julichuanganqi-v1/`。

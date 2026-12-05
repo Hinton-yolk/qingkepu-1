@@ -9,6 +9,7 @@
   @font-face { font-family: "Smiley"; src: url("assets/fonts/smiley.woff2") format("woff2"); }
   @font-face { font-family: "NotoSC"; font-weight: 700; src: url("assets/fonts/noto-sc-bold.woff2") format("woff2"); }
   @font-face { font-family: "NotoSC"; font-weight: 400; src: url("assets/fonts/noto-sc-regular.woff2") format("woff2"); }
+  @font-face { font-family: "NotoSC"; font-weight: 500; src: url("assets/fonts/noto-sc-medium.woff2") format("woff2"); }
 </style>
 </head>
 <body>
@@ -28,6 +29,9 @@ const C = {
   band: ["rgb(200,209,227)", "rgb(150,167,207)", "rgb(104,126,184)", "rgb(58,77,134)"],   // 清醒 / 快速眼动 / 浅睡 / 深睡：同一种灰蓝的深浅
 };
 const DISPLAY = "Smiley", UI = "NotoSC";
+// Type scale (v2.7, user 12-05: 「文字字体、字号、粗细杂乱不统一」). Smiley (得意黑) only for the subtitle cards and the end card; everything else Noto Sans SC.
+//   L1 subtitle card  Smiley 104 · L2 verdict bubbles / chart row & stage names  Noto 500 48 · L3 notes  Noto 400 44 · L4 「示意」 Noto 400 44 grey, top-right, no plate
+const TYPE = { L2: `500 48px ${UI}`, L3: `400 44px ${UI}` }, INK2 = "rgba(20,20,20,0.82)", DEMO_COL = "rgba(20,20,20,0.45)", DEMO_X = 980, DEMO_Y = 700;
 const TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -73,7 +77,7 @@ function parse(str) { const out = []; let a = 0; for (const ch of str) { if (ch 
 const plain = (s) => s.replace(/[\[\]]/g, "");
 function label(str, x, y, t, t0, t1, o = {}) {
   if (t < t0 || t >= t1) return;
-  const size = o.size ?? 44, font = `${o.weight ?? 700} ${size}px ${UI}`, wv = mw(font, str);
+  const size = o.size ?? 44, font = `${o.weight ?? 400} ${size}px ${UI}`, wv = mw(font, str);
   const k = E.p3out(prog(t, t0, t0 + 0.28)), e = prog(t, t1 - 0.2, t1);
   const left = o.align === "right" ? x - wv : o.align === "center" ? x - wv / 2 : x;
   ctx.save(); ctx.font = font; ctx.textBaseline = "alphabetic"; ctx.globalAlpha *= (o.a ?? 1);
@@ -81,6 +85,7 @@ function label(str, x, y, t, t0, t1, o = {}) {
   ctx.beginPath(); ctx.rect(left - 4, y - size * 1.3, (wv + 8) * k, size * 1.7); ctx.clip();
   ctx.globalAlpha *= (o.alpha ?? 1) * (1 - e); ctx.fillStyle = o.col ?? "rgba(20,20,20,0.82)"; ctx.fillText(str, left, y); ctx.restore();
 }
+function demoTag(t, t0, t1) { label(COPY.demo, DEMO_X, DEMO_Y, t, t0, t1, { align: "right", plate: false, col: DEMO_COL }); }
 function leader(x0, y0, x1, y1, k = 1, a = 1) { if (k <= 0 || a <= 0.01) return; ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = "rgba(20,20,20,0.55)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(lerp(x0, x1, k), lerp(y0, y1, k)); ctx.stroke(); if (k >= 0.99) { ctx.fillStyle = C.acc; ctx.beginPath(); ctx.arc(x1, y1, 7, 0, TAU); ctx.fill(); } ctx.restore(); }
 function obox(x, y, w, h, k, a = 1) { if (k <= 0.01 || a <= 0.01) return; ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = C.acc; ctx.lineWidth = 5; ctx.lineJoin = "round"; const p = 2 * (w + h) * k; ctx.setLineDash([p, 1e5]); ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.stroke(); ctx.restore(); }
 function spotlight(cx, cy, rx, ry, a) { if (a <= 0.01) return; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.fillStyle = `rgba(236,238,241,${0.55 * a})`; ctx.filter = "blur(30px)"; ctx.fill("evenodd"); ctx.filter = "none"; ctx.restore(); }
@@ -189,7 +194,7 @@ function hypno(x, y, w, h, upTo, stageAt, o = {}) {
 const finalWatch = (i) => ({ b: watchStage(uC(i)), k: 1 });
 const finalHosp = (i) => ({ b: hospStage(uC(i)), k: 1 });
 function bandLabels(x, y, h, a = 1, o = {}) {
-  const bh = h / 4; ctx.save(); ctx.globalAlpha *= a; ctx.font = `${o.weight ?? 700} ${o.size ?? 44}px ${UI}`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  const bh = h / 4; ctx.save(); ctx.globalAlpha *= a; ctx.font = TYPE.L2; ctx.textAlign = "right"; ctx.textBaseline = "middle";
   COPY.stages.forEach((s, b) => { ctx.fillStyle = o.glow && o.glow[b] ? `rgba(20,20,20,${0.82})` : o.col ?? "rgba(20,20,20,0.78)"; ctx.fillText(s, x, y + (b + 0.5) * bh); });
   ctx.restore();
 }
@@ -260,7 +265,7 @@ function sceneMorning(t, t0, t1, chartT0) {
     glass(() => { ctx.beginPath(); ctx.roundRect(c.x, c.y, c.w, c.h, 40); }, { tint: 0.5, rim: 2.4, a: ca });
     ctx.globalAlpha = ca;
     const px = c.x + 250, pw = c.w - 290, py = c.y + 36, ph = c.h - 72;
-    bandLabels(c.x + 225, py, ph, 1, { size: 44 });
+    bandLabels(c.x + 225, py, ph, 1);
     hypno(px, py, pw, ph, up, finalWatch);
     ctx.restore();
     // a thin leader from the card to the watch
@@ -369,7 +374,7 @@ function sceneHospital(t) {
   ctx.restore();
   const ea = win(t, T.eeg, T.pan + 0.6, 0.35, 0.5);
   eegPanel(t, 120, 1180 - cam.dy, 840, 230, ea);
-  label(COPY.eegNote + " · " + COPY.demo, 540, 1160 - cam.dy, t, T.eeg + 0.2, T.pan + 0.6, { size: 44, align: "center", a: ea > 0 ? 1 : 0 });
+  label(COPY.eegNote, 540, 1160 - cam.dy, t, T.eeg + 0.2, T.pan + 0.6, { align: "center", a: ea > 0 ? 1 : 0 }); demoTag(t, T.eeg + 0.2, T.pan + 0.3);
   // the distance: an orange dashed line from the head to the watch
   if (t >= T.pan - 0.1 && t < T.dive + 0.6) {
     const hx = HEADW[0] - 20 + drift, hy = HEADW[1] - 80 - cam.dy, wx = ARMB.x + drift, wy = ARMB.y - cam.dy;
@@ -402,7 +407,7 @@ function strips(t) {    // the two live signals under the watch: 动作, 心跳 
   for (const r of rows) {
     if (r.a <= 0.01) continue;
     glass(() => { ctx.beginPath(); ctx.roundRect(90, r.y, 900, r.h, 24); }, { tint: 0.5, rim: 2, a: r.a });
-    ctx.save(); ctx.globalAlpha *= r.a; ctx.font = `700 44px ${UI}`; ctx.fillStyle = "rgba(20,20,20,0.78)"; ctx.textBaseline = "middle"; ctx.fillText(r.key === "m" ? COPY.rowMotion : COPY.rowHeart, 116, r.y + r.h / 2);
+    ctx.save(); ctx.globalAlpha *= r.a; ctx.font = TYPE.L2; ctx.fillStyle = INK2; ctx.textBaseline = "middle"; ctx.fillText(r.key === "m" ? COPY.rowMotion : COPY.rowHeart, 116, r.y + r.h / 2);
     const x0 = r.key === "m" ? 250 : 380, x1 = 960, cy = r.y + r.h / 2; ctx.beginPath();
     for (let i = 0; i <= 180; i++) {
       const u = i / 180, tt = t - (1 - u) * 2.4; let v;
@@ -431,7 +436,7 @@ function sceneWatch(t) {
   const chip = sp(CHIP[0] * INS, CHIP[1] * INS), led = sp(0, 30);
   spotlight(chip[0], chip[1], 150, 150, st.chip * 0.8);
   if (t >= T.chip && t < T.night) { const k = E.p3out(prog(t, T.chip, T.chip + 0.35)); leader(250, 676, chip[0] - 40, chip[1] - 30, k); label(COPY.accel, 110, 662, t, T.chip, T.night, { size: 44 }); }
-  label(COPY.demo, 110, 1200, t, T.xray + 0.3, T.chip + 0.6, { size: 44 });
+  demoTag(t, T.xray + 0.3, T.night);
   if (t >= T.led && t < T.night) { const k = E.p3out(prog(t, T.led, T.led + 0.35)); leader(860, 1150, led[0] + 70, led[1] + 10, k); label(COPY.ledNote, 1000, 1200, t, T.led, T.night, { size: 44, align: "right" }); }
 }
 
@@ -610,7 +615,7 @@ function motionAt(tt) { const a = Math.sin(Math.PI * clamp((tt - T.play1) / (T.p
 function motionStrip(t, a = 1) {
   if (a <= 0.01) return; const S_ = STRIP;
   glass(() => { ctx.beginPath(); ctx.roundRect(S_.x, S_.y, S_.w, S_.h, 30); }, { tint: 0.5, rim: 2.4, a });
-  ctx.save(); ctx.globalAlpha *= a; ctx.font = `700 44px ${UI}`; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(20,20,20,0.8)";
+  ctx.save(); ctx.globalAlpha *= a; ctx.font = TYPE.L2; ctx.textBaseline = "middle"; ctx.fillStyle = INK2;
   const cy = S_.y + S_.h / 2, x0 = S_.x + 180, x1 = S_.x + S_.w - 36; ctx.fillText(COPY.rowMotion, S_.x + 32, cy);
   ctx.beginPath(); for (let i = 0; i <= 200; i++) { const u = i / 200, tt = t - (1 - u) * 3.2, v = motionAt(tt); const px = lerp(x0, x1, u), py = cy - v * 48; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
   ctx.strokeStyle = C.ink; ctx.lineWidth = 3.4; ctx.lineJoin = "round"; ctx.stroke(); ctx.restore();
@@ -631,9 +636,9 @@ function heartPanel(t, a = 1) {
   if (a <= 0.01) return;
   glass(() => { ctx.beginPath(); ctx.roundRect(HP.x, HP.y, HP.w, HP.h, 34); }, { tint: 0.52, rim: 2.4, a });
   ctx.save(); ctx.globalAlpha *= a;
-  ctx.font = `700 44px ${UI}`; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(20,20,20,0.8)"; ctx.fillText(COPY.rowHeart, HP.x + 34, HP.y + 56);
+  ctx.font = TYPE.L2; ctx.textBaseline = "middle"; ctx.fillStyle = INK2; ctx.fillText(COPY.rowHeart, HP.x + 34, HP.y + 56);
   { const lt = Math.max(win(t, T.teach, T.teach2, 0.3, 0.25), win(t, T.teach2, T.lightV + 0.4, 0.3, 0.3));   // 「示意」 steps aside while a lesson label is up
-    ctx.save(); ctx.globalAlpha *= 1 - lt; ctx.font = `700 44px ${UI}`; ctx.textAlign = "right"; ctx.fillStyle = "rgba(20,20,20,0.6)"; ctx.fillText(COPY.demo, HP.x + HP.w - 30, HP.y + 56); ctx.restore(); }
+    ctx.save(); ctx.globalAlpha *= 1 - lt; ctx.font = TYPE.L3; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = DEMO_COL; ctx.fillText(COPY.demo, DEMO_X, DEMO_Y); ctx.restore(); }
   const beats = heartBeats(t), yAt = (x) => HBASE - 95 * pulseAt(x, beats) - breathAt(x, t);
   // the breath, drawn on its own under the pulse (from the second lesson on)
   const bA = E.p3out(prog(t, T.teach2, T.teach2 + 0.5));
@@ -668,13 +673,13 @@ function verdictAt(t) {
 const VCHG = () => [T.play1 + 0.55, T.play2 + 0.45, T.lightV, T.deep, T.spotRem, T.rem, T.hosp + 0.3, T.agree + 0.25, T.agree + 1.0, T.miss, T.miss + 0.14, T.miss + 0.3, T.miss + 0.5, T.miss + 0.74, T.miss + 1.05];
 function lastChange(t) { let c = 0; for (const x of VCHG()) if (t >= x) c = x; return c; }
 function verdictPill(word, x, y, t, tChange, o = {}) {
-  if (!word) return; const sz = 64, font = `${sz}px ${DISPLAY}`, w = mw(font, word) + 64, k = spring(t - tChange, 16, 0.55), S0 = o.scale ?? 1;
+  if (!word) return; const font = TYPE.L2, w = mw(font, word) + 64, k = spring(t - tChange, 16, 0.55), S0 = o.scale ?? 1;
   ctx.save(); ctx.translate(x, y); const s_ = S0 * lerp(0.6, 1, clamp(k, 0, 1.2)); ctx.scale(s_, s_);
-  ctx.beginPath(); ctx.roundRect(-w / 2, -50, w, 100, 50); ctx.fillStyle = o.fill ?? "rgba(16,19,23,0.92)"; ctx.fill(); ctx.strokeStyle = o.ring ? C.acc : "rgba(255,255,255,0.8)"; ctx.lineWidth = o.ring ? 5 : 2; ctx.stroke();
-  if (o.tail !== false) { ctx.beginPath(); ctx.moveTo(-14, 49); ctx.lineTo(0, 72); ctx.lineTo(14, 49); ctx.fillStyle = "rgba(16,19,23,0.92)"; ctx.fill(); }
-  ctx.font = font; ctx.fillStyle = "#F4F5F7"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(word, 0, 4);
-  if (o.check) { const kc = E.p3out(clamp(o.check)); ctx.globalAlpha *= kc; ctx.font = `76px ${DISPLAY}`; ctx.fillStyle = C.ink; ctx.textAlign = "left"; ctx.fillText("✓", w / 2 + 22, 4); }
-  if (o.doubt) { const kq = E.p3out(clamp(o.doubt)); ctx.save(); ctx.globalAlpha *= kq; ctx.translate(w / 2 - 4, -46); ctx.scale(lerp(0.5, 1, kq), lerp(0.5, 1, kq)); ctx.beginPath(); ctx.arc(0, 0, 30, 0, TAU); ctx.fillStyle = C.acc; ctx.fill(); ctx.font = `48px ${DISPLAY}`; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("?", 1, 3); ctx.restore(); }
+  ctx.beginPath(); ctx.roundRect(-w / 2, -42, w, 84, 42); ctx.fillStyle = o.fill ?? "rgba(16,19,23,0.92)"; ctx.fill(); ctx.strokeStyle = o.ring ? C.acc : "rgba(255,255,255,0.8)"; ctx.lineWidth = o.ring ? 5 : 2; ctx.stroke();
+  if (o.tail !== false) { ctx.beginPath(); ctx.moveTo(-14, 41); ctx.lineTo(0, 62); ctx.lineTo(14, 41); ctx.fillStyle = "rgba(16,19,23,0.92)"; ctx.fill(); }
+  ctx.font = font; ctx.fillStyle = "#F4F5F7"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(word, 0, 2);
+  if (o.check) { const kc = E.p3out(clamp(o.check)); ctx.globalAlpha *= kc; ctx.font = TYPE.L2; ctx.fillStyle = C.ink; ctx.textAlign = "left"; ctx.fillText("✓", w / 2 + 20, 2); }
+  if (o.doubt) { const kq = E.p3out(clamp(o.doubt)); ctx.save(); ctx.globalAlpha *= kq; ctx.translate(w / 2 - 4, -40); ctx.scale(lerp(0.5, 1, kq), lerp(0.5, 1, kq)); ctx.beginPath(); ctx.arc(0, 0, 30, 0, TAU); ctx.fillStyle = C.acc; ctx.fill(); ctx.font = TYPE.L2; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", 0, 2); ctx.restore(); }
   ctx.restore();
 }
 function sceneMech(t) {
@@ -690,7 +695,7 @@ function sceneMech(t) {
   const chk = t >= T.agree + 0.2 && t < T.miss ? prog(t, lastChange(t) + 0.2, lastChange(t) + 0.5) : 0, dbt = t >= T.miss + 1.05 ? prog(t, T.miss + 1.15, T.miss + 1.45) : 0;
   verdictPill(verdictAt(t), pose.x, py, t, lastChange(t), { check: chk, doubt: dbt });
   label(COPY.oftenLight, 540, py + 150, t, T.miss + 1.3, T.back, { size: 44, align: "center" });
-  label(COPY.demo, 1010, 700, t, T.hosp + 0.4, T.back, { size: 44, align: "right", plate: false });
+  demoTag(t, T.hosp + 0.4, T.back);
 }
 // 19.5: lying still with the phone — the motion line stays flat, so the watch says 「睡着」: big, ringed, held, and said plainly
 function scenePhone(t) {
@@ -701,7 +706,7 @@ function scenePhone(t) {
   if (t >= T.phoneAns) {
     const wx = 430 + (905 - (px + pw / 2)) * sc, wy = 1080 + (660 - (py + ph / 2)) * sc, bx = 800, by = 1030;
     leader(bx - 40, by + 70, wx + 14, wy - 40, E.p3out(prog(t, T.phoneAns + 0.1, T.phoneAns + 0.4)), 0.8);
-    for (const d of [0, 0.5]) { const u = prog(t, T.phoneAns + d, T.phoneAns + d + 0.9); if (u > 0 && u < 1) { ctx.save(); ctx.globalAlpha *= 1 - u; ctx.strokeStyle = C.acc; ctx.lineWidth = 6; ctx.beginPath(); ctx.roundRect(bx - 96 - 80 * u, by - 50 - 50 * u, 192 + 160 * u, 100 + 100 * u, 50 + 50 * u); ctx.stroke(); ctx.restore(); } }
+    for (const d of [0, 0.5]) { const u = prog(t, T.phoneAns + d, T.phoneAns + d + 0.9); if (u > 0 && u < 1) { ctx.save(); ctx.globalAlpha *= 1 - u; ctx.strokeStyle = C.acc; ctx.lineWidth = 6; ctx.beginPath(); ctx.roundRect(bx - 82 - 80 * u, by - 42 - 50 * u, 164 + 160 * u, 84 + 100 * u, 42 + 50 * u); ctx.stroke(); ctx.restore(); } }
     verdictPill("睡着", bx, by, t, T.phoneAns, { ring: true, tail: false, fill: C.acc });   // the same size as every verdict; it stands out by colour
     label(COPY.stillAwake, bx, by - 78, t, T.phoneAns + 0.5, T.boxes, { size: 44, align: "center", col: C.acc });   // above the pill: clear of the leader below it
   }
@@ -769,7 +774,7 @@ function endCard(t) {
   ctx.restore();
   typeLines(COPY.end, t, T.title1, [905, 1045, 1185], 124);
   slamLine(COPY.epNum, t, T.ep, 400, 520, 150);
-  if (t >= T.ep + 0.25) { const a = clamp((t - T.ep - 0.25) / 0.2); ctx.save(); ctx.globalAlpha = a; ctx.filter = `blur(${(8 * (1 - a)).toFixed(1)}px)`; ctx.font = `112px ${DISPLAY}`; ctx.fillStyle = C.ink; ctx.fillText(COPY.epName, 404, 668); ctx.restore(); }
+  if (t >= T.ep + 0.25) { const a = clamp((t - T.ep - 0.25) / 0.2); ctx.save(); ctx.globalAlpha = a; ctx.filter = `blur(${(8 * (1 - a)).toFixed(1)}px)`; ctx.font = `500 72px ${UI}`; ctx.fillStyle = C.ink; ctx.fillText(COPY.epName, 408, 660); ctx.restore(); }
   if (t >= T.sting) { const s2 = spring(t - T.sting, 16, 0.5); ctx.save(); ctx.translate(BADGE[0], BADGE[1]); ctx.scale(s2 * 0.7, s2 * 0.7); ctx.font = `150px ${DISPLAY}`; ctx.fillStyle = C.acc; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", 4, 4); ctx.restore(); }
 }
 function typeLines(L, t, t0, ys, size) {
@@ -779,7 +784,7 @@ function typeLines(L, t, t0, ys, size) {
 function slamLine(str, t, t0, x, y, size) { if (t < t0) return; const sc = slamScale(t - t0); ctx.save(); ctx.translate(x, y - size * 0.35); ctx.scale(sc, sc); ctx.font = `${size}px ${DISPLAY}`; ctx.fillStyle = C.ink; ctx.fillText(str, 0, size * 0.35); ctx.restore(); }
 
 window.seek = function seek(t) { frame(Math.max(0, Math.min(DUR - 1e-6, t))); };
-Promise.all([document.fonts.load(`104px ${DISPLAY}`), document.fonts.load(`700 44px ${UI}`), document.fonts.load(`400 44px ${UI}`)]).then(() => { buildBG(); window.seek(0); window.ready = true; });
+Promise.all([document.fonts.load(`104px ${DISPLAY}`), document.fonts.load(`700 44px ${UI}`), document.fonts.load(`500 48px ${UI}`), document.fonts.load(`400 44px ${UI}`)]).then(() => { buildBG(); window.seek(0); window.ready = true; });
 </script>
 </body>
 </html>
